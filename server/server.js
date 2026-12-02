@@ -20,7 +20,7 @@ const SESSION_DAYS = 30;
 const RENEW_DAYS = 5; // plans can be renewed / reminders shown this many days before expiry
 const SERVERLESS = !!process.env.VERCEL; // on Vercel the database lives in private Blob storage (see api/handler.js)
 const DOWNLOAD_FILES = ['StudyQB-Windows-Setup.exe', 'StudyQB-Windows-Portable.exe', 'StudyQB-Mac.dmg', 'StudyQB-Mac.zip'];
-const QUESTIONS = require('./questions.js');
+const QUESTIONS = require('../api/_questions.js');
 const EXAM_SIZE = 20;
 const COURSE_NAME = 'StudyQB Accounting Practice Course';
 
