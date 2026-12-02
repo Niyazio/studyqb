@@ -14,13 +14,20 @@ const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const ADMIN_EMAIL = String(process.env.ADMIN_EMAIL || 'niyazio.com@gmail.com').trim().toLowerCase();
 const SESSION_DAYS = 30;
+const SERVERLESS = !!process.env.VERCEL; // on Vercel the database lives in private Blob storage (see api/handler.js)
 
-/* ---------------- Storage (JSON file, atomic writes) ---------------- */
-fs.mkdirSync(DATA_DIR, { recursive: true });
-let db;
+/* ---------------- Storage: JSON file (normal server) or in-memory per request (serverless) ---------------- */
+if (!SERVERLESS) fs.mkdirSync(DATA_DIR, { recursive: true });
+let db, dirty = false;
 function loadDb() {
-  try { db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); } catch { db = null; }
-  db = db || {};
+  let raw = null;
+  if (!SERVERLESS) try { raw = JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); } catch { raw = null; }
+  setDb(raw);
+}
+/** Normalise a raw database object (or null for a brand-new one). */
+function setDb(raw) {
+  dirty = !raw;
+  db = raw || {};
   db.settings = { institute: 'StudyQB', currency: 'INR', selfSignup: false, supportEmail: '', supportPhone: '', paymentInfo: 'Pay by UPI or bank transfer and share the payment reference. Your access is activated after the payment is confirmed.', ...db.settings };
   delete db.settings.trialDays;
   for (const k of ['users', 'plans', 'payments', 'audit', 'institutes', 'requests']) db[k] ||= [];
@@ -38,10 +45,12 @@ function defaultPlans() {
 }
 let saveTimer = null;
 function saveDb() {
+  dirty = true;
+  if (SERVERLESS) return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => { const tmp = DB_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(db, null, 1)); fs.renameSync(tmp, DB_FILE); }, 50);
 }
-function flushDb() { clearTimeout(saveTimer); fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 1)); }
+function flushDb() { if (SERVERLESS) return; clearTimeout(saveTimer); fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 1)); }
 
 /* ---------------- Helpers ---------------- */
 function uid() { return crypto.randomBytes(8).toString('hex'); }
@@ -107,6 +116,7 @@ function send(res, code, obj, headers = {}) {
   res.end(body);
 }
 function readBody(req) {
+  if (req.body !== undefined && req.body !== null && req.body !== '') return Promise.resolve(typeof req.body === 'string' ? JSON.parse(req.body) : Buffer.isBuffer(req.body) ? JSON.parse(req.body.toString() || '{}') : req.body);
   return new Promise((resolve, reject) => {
     let data = ''; req.on('data', c => { data += c; if (data.length > 5e6) { reject(new Error('Body too large')); req.destroy(); } });
     req.on('end', () => { if (!data) return resolve({}); try { resolve(JSON.parse(data)); } catch { reject(new Error('Invalid JSON')); } });
@@ -397,8 +407,8 @@ async function api(req, res, p) {
 }
 
 /* ---------------- Server ---------------- */
-loadDb(); saveDb();
-const server = http.createServer(async (req, res) => {
+if (!SERVERLESS) { loadDb(); saveDb(); }
+async function handler(req, res) {
   let url; try { url = new URL(req.url, 'http://x'); } catch { return send(res, 400, 'Bad request'); }
   if (req.method === 'OPTIONS') return send(res, 204, '');
   if (url.pathname.startsWith('/api/')) {
@@ -408,9 +418,17 @@ const server = http.createServer(async (req, res) => {
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
   serveStatic(req, res, url.pathname);
-});
+}
+const server = http.createServer(handler);
+/** Serverless helper: run one request and capture the response instead of sending it. */
+function handleCapture(req) {
+  return new Promise(resolve => {
+    const fake = { code: 200, headers: {}, writeHead(c, h) { this.code = c; Object.assign(this.headers, h || {}); return this; }, end(b) { resolve({ code: this.code, headers: this.headers, body: b }); } };
+    handler(req, fake);
+  });
+}
 if (require.main === module) {
   server.listen(PORT, () => console.log(`StudyQB server running on http://localhost:${PORT}  (admin panel: /admin)  data: ${DB_FILE}`));
   for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { flushDb(); process.exit(0); });
 }
-module.exports = { server, loadDb, flushDb };
+module.exports = { server, handler, handleCapture, loadDb, flushDb, setDb, getDbJson: () => JSON.stringify(db), isDirty: () => dirty };

@@ -1,0 +1,7 @@
+desktop/
+screenshots/
+server/data/
+.github/
+Dockerfile
+.dockerignore
+node_modules/
