@@ -29,7 +29,7 @@ function renderExamHome(results, cert) {
       <button class="btn primary" id="exStart">Start exam</button>
       ${best >= 0 ? `<div style="margin-top:16px" class="small muted">Best result: <b style="color:var(--ink)">${best}%</b> · ${results.length} attempt${results.length === 1 ? '' : 's'}</div>` : ''}</div>
     <div class="card" style="flex:1 1 320px"><h2>🎓 Completion certificate</h2>
-      ${cert ? `<p>Congratulations! Your certificate for the <b>${esc(cert.course)}</b> has been released by <b>${esc(cert.institute)}</b> on ${new Date(cert.issued + 'T00:00:00').toLocaleDateString()}.</p>
+      ${cert ? `<p>Congratulations! Your certificate for the course <b>${esc(cert.course)}</b> has been released by <b>${esc(cert.institute)}</b> on ${new Date(cert.issued + 'T00:00:00').toLocaleDateString()}.</p>
         <p class="small muted">Certificate no. ${esc(cert.code)}</p><a class="btn primary" href="${certUrl(cert.code)}" target="_blank" style="text-decoration:none">View &amp; download certificate</a>`
       : `<p class="muted">Your certificate becomes available here when your ${window.STUDYQB_AUTH.user.instituteId ? 'institute' : 'course provider'} releases it after you complete the course.</p><div class="hint">Exam marks do not appear on the certificate.</div>`}</div>
   </div>

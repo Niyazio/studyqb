@@ -22,7 +22,10 @@ const SERVERLESS = !!process.env.VERCEL; // on Vercel the database lives in priv
 const DOWNLOAD_FILES = ['StudyQB-Windows-Setup.exe', 'StudyQB-Windows-Portable.exe', 'StudyQB-Mac.dmg', 'StudyQB-Mac.zip'];
 const QUESTIONS = require('../api/_questions.js');
 const EXAM_SIZE = 20;
-const COURSE_NAME = 'StudyQB Accounting Practice Course';
+const COURSE_NAME = 'QuickBooks Accounting';
+const SIGN_ROLE = 'Course Instructor';
+/** Certificate settings of an institute (logo, signatory, course title), with defaults. */
+const certSettings = inst => ({ logo: inst?.certLogo || '', signName: inst?.certSignName || '', signRole: inst?.certSignRole || SIGN_ROLE, course: inst?.certCourse || COURSE_NAME });
 
 /* ---------------- Storage: JSON file (normal server) or in-memory per request (serverless) ---------------- */
 if (!SERVERLESS) fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -86,7 +89,7 @@ const certOf = userId => db.certificates.find(c => c.userId === userId && !c.rev
 function issueCertificate(by, u) {
   const existing = certOf(u.id); if (existing) return existing;
   const inst = instOf(u.instituteId);
-  const c = { code: 'SQB-' + new Date().getFullYear() + '-' + crypto.randomBytes(3).toString('hex').toUpperCase(), userId: u.id, name: u.name, institute: inst?.name || db.settings.institute || 'StudyQB', course: COURSE_NAME, issued: today(), by: by.email };
+  const c = { code: 'SQB-' + new Date().getFullYear() + '-' + crypto.randomBytes(3).toString('hex').toUpperCase(), userId: u.id, name: u.name, institute: inst?.name || db.settings.institute || 'StudyQB', instituteId: inst?.id || '', ...(({ logo, ...rest }) => rest)(certSettings(inst)), issued: today(), by: by.email };
   db.certificates.push(c); audit(by, 'Released certificate', `${u.email} (${c.code})`);
   return c;
 }
@@ -130,7 +133,8 @@ function publicUser(u) {
 function publicInstitute(i) {
   const login = db.users.find(u => u.instituteId === i.id && u.role === 'institute');
   const used = creditsUsed(i.id);
-  return { ...i, plan: planOf(i.planId)?.name || '', students: instStudents(i.id).filter(u => isCurrent(u, i)).length, oldStudents: instStudents(i.id).filter(u => !isCurrent(u, i)).length, creditsUsed: used, creditsLeft: Math.max(0, (+i.credits || 0) - used), login: login ? { id: login.id, name: login.name, email: login.email, lastLogin: login.lastLogin } : null, access: untilAccess(i.status, i.accessUntil) };
+  const { certLogo, ...pub } = i;
+  return { ...pub, hasLogo: !!certLogo, plan: planOf(i.planId)?.name || '', students: instStudents(i.id).filter(u => isCurrent(u, i)).length, oldStudents: instStudents(i.id).filter(u => !isCurrent(u, i)).length, creditsUsed: used, creditsLeft: Math.max(0, (+i.credits || 0) - used), login: login ? { id: login.id, name: login.name, email: login.email, lastLogin: login.lastLogin } : null, access: untilAccess(i.status, i.accessUntil) };
 }
 function audit(by, action, detail) { db.audit.unshift({ when: now(), by: by ? `${by.name} <${by.email}>` : 'system', action, detail }); db.audit = db.audit.slice(0, 3000); }
 function newUser({ name, email, password, role = 'student', planId = '', accessUntil = '', batch = '', phone = '', notes = '', instituteId = '', companyLimit = 0 }) {
@@ -262,7 +266,8 @@ async function api(req, res, p) {
   }
   if ((m = /^\/api\/certificate\/(SQB-\d{4}-[0-9A-F]{6})$/.exec(p)) && M === 'GET') {
     const c = db.certificates.find(x => x.code === m[1] && !x.revoked); need(c, 404, 'No certificate with this number');
-    return send(res, 200, { code: c.code, name: c.name, institute: c.institute, course: c.course, issued: c.issued });
+    const cs = certSettings(instOf(c.instituteId));
+    return send(res, 200, { code: c.code, name: c.name, institute: c.institute, course: c.course || cs.course, signName: c.signName || cs.signName, signRole: c.signRole || cs.signRole, logo: cs.logo, issued: c.issued });
   }
   if (p === '/api/register') need(false, 403, 'Accounts are created by StudyQB. Please contact your institute or StudyQB support.');
   if (p === '/api/login' && M === 'POST') {
@@ -345,6 +350,19 @@ async function api(req, res, p) {
     const summary = () => ({ institute: publicInstitute(inst), students: instStudents(inst.id).map(u => { const best = examBest(u.id), c = certOf(u.id), rq = db.removals.find(x => x.userId === u.id && x.status === 'pending'); return { id: u.id, name: u.name, email: u.email, phone: u.phone, batch: u.batch, companies: Math.max(1, +u.companyLimit || 1), status: u.status, lastLogin: u.lastLogin, created: u.created, mustChangePassword: u.mustChangePassword, current: isCurrent(u, inst), examBest: best < 0 ? null : best, attempts: db.attempts.filter(a => a.userId === u.id && a.submitted).length, certificate: c ? { code: c.code, issued: c.issued } : null, removalRequested: !!rq }; }), removals: db.removals.filter(x => x.instituteId === inst.id).slice(-20).reverse().map(x => ({ ...x, studentName: db.users.find(u => u.id === x.userId)?.name || x.studentName || '' })) });
     const left = () => Math.max(0, (+inst.credits || 0) - creditsUsed(inst.id));
     if (p === '/api/inst' && M === 'GET') return send(res, 200, summary());
+    if (p === '/api/inst/certificate-settings' && M === 'GET') return send(res, 200, { ...certSettings(inst), institute: inst.name });
+    if (p === '/api/inst/certificate-settings' && M === 'PUT') {
+      if (body.logo !== undefined) {
+        const logo = String(body.logo || '');
+        need(!logo || (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(logo) && logo.length <= 400000), 400, 'The logo must be a PNG, JPG or WEBP image under 300 KB');
+        inst.certLogo = logo;
+      }
+      if (body.signName !== undefined) inst.certSignName = String(body.signName || '').trim().slice(0, 80);
+      if (body.signRole !== undefined) inst.certSignRole = String(body.signRole || '').trim().slice(0, 80);
+      if (body.course !== undefined) inst.certCourse = String(body.course || '').trim().slice(0, 90);
+      audit(me, 'Updated certificate settings', inst.name); saveDb();
+      return send(res, 200, { ...certSettings(inst), institute: inst.name });
+    }
     if (p === '/api/inst/students' && M === 'POST') {
       need(accessOf(me).ok, 403, "Your institute's plan is not active. Renew it to add students.");
       const rows = Array.isArray(body.students) ? body.students : [body];
