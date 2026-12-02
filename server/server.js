@@ -25,7 +25,7 @@ const EXAM_SIZE = 20;
 const COURSE_NAME = 'QuickBooks Accounting';
 const SIGN_ROLE = 'Course Instructor';
 /** Certificate settings of an institute (logo, signatory, course title), with defaults. */
-const certSettings = inst => ({ logo: inst?.certLogo || '', signName: inst?.certSignName || '', signRole: inst?.certSignRole || SIGN_ROLE, course: inst?.certCourse || COURSE_NAME });
+const certSettings = inst => ({ logo: inst?.certLogo || '', signature: inst?.certSignature || '', signName: inst?.certSignName || '', signRole: inst?.certSignRole || SIGN_ROLE, course: inst?.certCourse || COURSE_NAME });
 
 /* ---------------- Storage: JSON file (normal server) or in-memory per request (serverless) ---------------- */
 if (!SERVERLESS) fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -89,7 +89,7 @@ const certOf = userId => db.certificates.find(c => c.userId === userId && !c.rev
 function issueCertificate(by, u) {
   const existing = certOf(u.id); if (existing) return existing;
   const inst = instOf(u.instituteId);
-  const c = { code: 'SQB-' + new Date().getFullYear() + '-' + crypto.randomBytes(3).toString('hex').toUpperCase(), userId: u.id, name: u.name, institute: inst?.name || db.settings.institute || 'StudyQB', instituteId: inst?.id || '', ...(({ logo, ...rest }) => rest)(certSettings(inst)), issued: today(), by: by.email };
+  const c = { code: 'SQB-' + new Date().getFullYear() + '-' + crypto.randomBytes(3).toString('hex').toUpperCase(), userId: u.id, name: u.name, institute: inst?.name || db.settings.institute || 'StudyQB', instituteId: inst?.id || '', ...(({ logo, signature, ...rest }) => rest)(certSettings(inst)), issued: today(), by: by.email };
   db.certificates.push(c); audit(by, 'Released certificate', `${u.email} (${c.code})`);
   return c;
 }
@@ -133,8 +133,8 @@ function publicUser(u) {
 function publicInstitute(i) {
   const login = db.users.find(u => u.instituteId === i.id && u.role === 'institute');
   const used = creditsUsed(i.id);
-  const { certLogo, ...pub } = i;
-  return { ...pub, hasLogo: !!certLogo, plan: planOf(i.planId)?.name || '', students: instStudents(i.id).filter(u => isCurrent(u, i)).length, oldStudents: instStudents(i.id).filter(u => !isCurrent(u, i)).length, creditsUsed: used, creditsLeft: Math.max(0, (+i.credits || 0) - used), login: login ? { id: login.id, name: login.name, email: login.email, lastLogin: login.lastLogin } : null, access: untilAccess(i.status, i.accessUntil) };
+  const { certLogo, certSignature, ...pub } = i;
+  return { ...pub, hasLogo: !!certLogo, hasSignature: !!certSignature, plan: planOf(i.planId)?.name || '', students: instStudents(i.id).filter(u => isCurrent(u, i)).length, oldStudents: instStudents(i.id).filter(u => !isCurrent(u, i)).length, creditsUsed: used, creditsLeft: Math.max(0, (+i.credits || 0) - used), login: login ? { id: login.id, name: login.name, email: login.email, lastLogin: login.lastLogin } : null, access: untilAccess(i.status, i.accessUntil) };
 }
 function audit(by, action, detail) { db.audit.unshift({ when: now(), by: by ? `${by.name} <${by.email}>` : 'system', action, detail }); db.audit = db.audit.slice(0, 3000); }
 function newUser({ name, email, password, role = 'student', planId = '', accessUntil = '', batch = '', phone = '', notes = '', instituteId = '', companyLimit = 0 }) {
@@ -267,7 +267,7 @@ async function api(req, res, p) {
   if ((m = /^\/api\/certificate\/(SQB-\d{4}-[0-9A-F]{6})$/.exec(p)) && M === 'GET') {
     const c = db.certificates.find(x => x.code === m[1] && !x.revoked); need(c, 404, 'No certificate with this number');
     const cs = certSettings(instOf(c.instituteId));
-    return send(res, 200, { code: c.code, name: c.name, institute: c.institute, course: c.course || cs.course, signName: c.signName || cs.signName, signRole: c.signRole || cs.signRole, logo: cs.logo, issued: c.issued });
+    return send(res, 200, { code: c.code, name: c.name, institute: c.institute, course: c.course || cs.course, signName: c.signName || cs.signName, signRole: c.signRole || cs.signRole, logo: cs.logo, signature: cs.signature, issued: c.issued });
   }
   if (p === '/api/register') need(false, 403, 'Accounts are created by StudyQB. Please contact your institute or StudyQB support.');
   if (p === '/api/login' && M === 'POST') {
@@ -356,6 +356,11 @@ async function api(req, res, p) {
         const logo = String(body.logo || '');
         need(!logo || (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(logo) && logo.length <= 400000), 400, 'The logo must be a PNG, JPG or WEBP image under 300 KB');
         inst.certLogo = logo;
+      }
+      if (body.signature !== undefined) {
+        const sg = String(body.signature || '');
+        need(!sg || (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(sg) && sg.length <= 400000), 400, 'The signature must be a PNG, JPG or WEBP image under 300 KB');
+        inst.certSignature = sg;
       }
       if (body.signName !== undefined) inst.certSignName = String(body.signName || '').trim().slice(0, 80);
       if (body.signRole !== undefined) inst.certSignRole = String(body.signRole || '').trim().slice(0, 80);

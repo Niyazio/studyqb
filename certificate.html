@@ -3,57 +3,65 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Certificate of Completion</title>
+<title>Certificate of completion</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <style>
   @page { size: A4 landscape; margin: 0; }
   * { box-sizing: border-box; }
-  :root { --g: #14472c; --g2: #1d5c3a; --gold: #b38a2e; --gold2: #d9bd73; --ink: #1a1d1b; --mut: #5b625e; }
-  body { margin: 0; font-family: "Inter", "Segoe UI", system-ui, Roboto, Arial, sans-serif; background: #e9eeea; color: var(--ink); }
-  .bar { display: flex; gap: 10px; justify-content: center; align-items: center; padding: 14px; flex-wrap: wrap; }
-  .bar button, .bar a { padding: 9px 18px; border-radius: 20px; border: 1.5px solid var(--g2); background: #fff; color: var(--g2); font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; }
-  .bar .primary { background: var(--g2); color: #fff; }
-  .bar .note { font-size: 13px; color: var(--mut); }
-  .page { width: 297mm; height: 210mm; margin: 0 auto 30px; background: #fffdf8; position: relative; box-shadow: 0 10px 40px rgba(0,0,0,.15); overflow: hidden; }
-  /* layered borders: green band, gold rule, fine guilloche-like inner pattern */
-  .b1 { position: absolute; inset: 7mm; border: 3.2mm solid var(--g); }
-  .b2 { position: absolute; inset: 11.6mm; border: .7mm solid var(--gold); }
-  .b3 { position: absolute; inset: 13.4mm; border: .25mm solid var(--gold2);
-        background: repeating-linear-gradient(45deg, rgba(20,71,44,.025) 0 1.2mm, transparent 1.2mm 2.4mm), repeating-linear-gradient(-45deg, rgba(179,138,46,.03) 0 1.2mm, transparent 1.2mm 2.4mm); }
-  .corner { position: absolute; width: 16mm; height: 16mm; border: .7mm solid var(--gold); background: #fffdf8; transform: rotate(45deg); }
-  .corner::after { content: ""; position: absolute; inset: 2.6mm; background: var(--g); }
-  .k1 { top: 3.5mm; left: 3.5mm; } .k2 { top: 3.5mm; right: 3.5mm; } .k3 { bottom: 3.5mm; left: 3.5mm; } .k4 { bottom: 3.5mm; right: 3.5mm; }
-  .wm { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
-  .wm img { width: 95mm; opacity: .06; filter: grayscale(1); }
-  .inner { position: absolute; inset: 18mm 26mm 23mm; display: flex; flex-direction: column; align-items: center; text-align: center; }
-  .logo { height: 19mm; max-width: 70mm; object-fit: contain; }
-  .inst { margin-top: 3mm; font-family: Georgia, "Times New Roman", serif; font-size: 7.4mm; font-weight: 700; letter-spacing: .06em; color: var(--g); text-transform: uppercase; }
-  .orn { display: flex; align-items: center; gap: 3mm; margin: 3.5mm 0 1mm; color: var(--gold); font-size: 3.4mm; }
-  .orn::before, .orn::after { content: ""; width: 34mm; height: .4mm; background: linear-gradient(90deg, transparent, var(--gold)); }
-  .orn::after { background: linear-gradient(90deg, var(--gold), transparent); }
-  h1 { font-family: Georgia, "Times New Roman", serif; font-size: 13.5mm; margin: 0; font-weight: 400; color: var(--g); letter-spacing: .03em; }
-  h1 small { display: block; font-size: 4.2mm; letter-spacing: .5em; color: var(--gold); margin-top: 1.5mm; font-family: "Inter", Arial, sans-serif; font-weight: 700; text-transform: uppercase; }
-  .lead { margin-top: 6mm; font-size: 4.4mm; color: var(--mut); font-style: italic; font-family: Georgia, serif; }
-  .name { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 14mm; margin: 1.5mm 0 0; padding: 0 16mm 1mm; border-bottom: .45mm solid var(--gold); color: var(--ink); line-height: 1.15; min-width: 150mm; }
-  .course { margin-top: 5mm; font-size: 4.5mm; line-height: 1.6; color: #333a36; max-width: 215mm; }
-  .course b { color: var(--g); font-size: 5.4mm; font-family: Georgia, serif; }
-  .foot { margin-top: auto; width: 100%; display: grid; grid-template-columns: 1fr 34mm 1fr; align-items: end; gap: 10mm; }
-  .sig { text-align: center; font-size: 3.4mm; color: var(--mut); }
-  .sig .who { font-family: Georgia, serif; font-size: 4.4mm; color: var(--ink); font-weight: 700; min-height: 5mm; }
-  .sig .line { border-top: .35mm solid var(--ink); margin: 1.5mm 8mm 1.5mm; }
-  .sig .role { font-weight: 600; color: var(--g); }
-  .seal { width: 34mm; height: 34mm; border-radius: 50%; display: grid; place-items: center; position: relative;
-          background: radial-gradient(circle, var(--g2) 0 56%, var(--gold) 56% 59%, var(--g2) 59% 100%); color: #fff; box-shadow: 0 0 0 1mm var(--gold2), 0 1mm 3mm rgba(0,0,0,.25); }
-  .seal div { text-align: center; font-size: 2.6mm; font-weight: 800; letter-spacing: .12em; line-height: 1.35; }
-  .seal b { display: block; font-family: Georgia, serif; font-size: 5.2mm; letter-spacing: .02em; color: var(--gold2); }
-  .meta { position: absolute; left: 0; right: 0; bottom: 15.5mm; display: flex; justify-content: space-between; padding: 0 22mm; font-size: 2.9mm; color: var(--mut); letter-spacing: .03em; }
+  :root { --g: #12402a; --g2: #1d5c3a; --g3: #2e8b57; --gold: #b8913a; --ink: #111412; --mut: #4c5450; }
+  body { margin: 0; background: #e6ebe7; color: var(--ink); font-family: "Avenir Next", "Segoe UI", "Helvetica Neue", Inter, Arial, sans-serif; }
+  .bar { display: flex; gap: 12px; justify-content: center; align-items: center; padding: 14px; flex-wrap: wrap; }
+  .bar button { padding: 9px 20px; border-radius: 20px; border: 0; background: var(--g2); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  .bar span { font-size: 13px; color: var(--mut); }
+  .page { width: 297mm; height: 210mm; margin: 0 auto 30px; background: #fff; position: relative; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.16); }
+
+  /* Standard certificate border: outer rule, solid band, gold rule, fine inner rule, corner brackets */
+  .bd1 { position: absolute; inset: 6mm; border: .5mm solid var(--g); }
+  .bd2 { position: absolute; inset: 8mm; border: 2.6mm solid var(--g2); }
+  .bd3 { position: absolute; inset: 11.8mm; border: .8mm solid var(--gold); }
+  .bd4 { position: absolute; inset: 13.6mm; border: .25mm solid var(--gold); }
+  .cn { position: absolute; width: 14mm; height: 14mm; border-color: var(--g2); border-style: solid; }
+  .cn1 { top: 16mm; left: 16mm; border-width: 1mm 0 0 1mm; } .cn2 { top: 16mm; right: 16mm; border-width: 1mm 1mm 0 0; }
+  .cn3 { bottom: 16mm; left: 16mm; border-width: 0 0 1mm 1mm; } .cn4 { bottom: 16mm; right: 16mm; border-width: 0 1mm 1mm 0; }
+
+  .inner { position: absolute; inset: 24mm 28mm 22mm 30mm; }
+  h1 { margin: 0; font-size: 15mm; font-weight: 800; letter-spacing: -.02em; line-height: 1; color: var(--ink); }
+  .accent { width: 30mm; height: 1.6mm; background: linear-gradient(90deg, var(--g2), var(--g3)); margin: 5mm 0 0; border-radius: 1mm; }
+  .label { margin-top: 10mm; font-size: 4mm; color: var(--mut); letter-spacing: .02em; }
+  .name { margin-top: 2mm; font-size: 11mm; font-weight: 700; color: var(--g); line-height: 1.1; max-width: 190mm; }
+  .text { margin-top: 8mm; font-size: 4.6mm; color: var(--ink); }
+  .course { margin-top: 2.5mm; font-size: 10mm; font-weight: 600; line-height: 1.12; color: var(--ink); max-width: 175mm; }
+  .cov { margin-top: 2.5mm; font-size: 3.8mm; color: var(--mut); }
+  .by { margin-top: 3.5mm; font-size: 4.3mm; color: var(--mut); }
+  .by b { color: var(--ink); }
+  .date { margin-top: 6mm; font-size: 4mm; color: var(--mut); }
+
+  /* Badge (top right) */
+  .badge { position: absolute; top: 0; right: 0; width: 46mm; }
+  .badge svg { width: 100%; display: block; filter: drop-shadow(0 1mm 1.5mm rgba(0,0,0,.18)); }
+
+  /* Bottom: institute (left) and signature (right) */
+  .bottom { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: flex-end; }
+  .org { display: flex; align-items: center; gap: 4mm; max-width: 140mm; }
+  .org img { height: 17mm; max-width: 45mm; object-fit: contain; }
+  .org .on { font-size: 5.6mm; font-weight: 800; color: var(--g); line-height: 1.15; }
+  .org .os { font-size: 3.2mm; color: var(--mut); letter-spacing: .08em; text-transform: uppercase; margin-top: .8mm; }
+  .sig { width: 72mm; }
+  .sig .img { height: 17mm; display: flex; align-items: flex-end; }
+  .sig .img img { max-height: 17mm; max-width: 60mm; mix-blend-mode: multiply; }
+  .sig .line { border-top: .35mm solid var(--ink); margin: 1.5mm 0 2mm; }
+  .sig .sn { font-size: 4.6mm; font-weight: 700; }
+  .sig .sr { font-size: 3.6mm; color: var(--mut); line-height: 1.35; }
+  .no { position: absolute; left: 0; right: 0; bottom: 15.5mm; text-align: center; font-size: 2.8mm; color: #7a817d; letter-spacing: .06em; }
+  .pv { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-18deg); font-size: 26mm; font-weight: 800; color: rgba(200,40,40,.08); letter-spacing: .1em; pointer-events: none; }
+
   .msg { max-width: 560px; margin: 60px auto; background: #fff; border-radius: 14px; padding: 30px; text-align: center; box-shadow: 0 6px 24px rgba(0,0,0,.08); }
   @media print { body { background: #fff; } .bar, .msg { display: none !important; } .page { margin: 0; box-shadow: none; } * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
   @media screen and (max-width: 1150px) { .page { transform: scale(.6); transform-origin: top center; margin-bottom: -80mm; } }
 </style>
 </head>
 <body>
-<div class="bar" id="bar" hidden><button class="primary" onclick="window.print()">⬇ Download PDF / Print</button><span class="note">In the print window choose “Save as PDF”, A4 landscape.</span></div>
+<div class="bar" id="bar" hidden><button onclick="window.print()">⬇ Download PDF / Print</button><span>In the print window choose “Save as PDF”, A4 landscape.</span></div>
 <div id="out"><div class="msg">Loading certificate…</div></div>
 <script src="config.js"></script>
 <script>
@@ -65,33 +73,48 @@
   const out = document.getElementById('out');
   const safeImg = s => /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(s || '') ? s : '';
 
+  const badge = year => `<svg viewBox="0 0 200 230" xmlns="http://www.w3.org/2000/svg">
+    <path d="M100 4 L192 34 V112 C192 168 150 206 100 226 C50 206 8 168 8 112 V34 Z" fill="#12402a"/>
+    <path d="M100 14 L182 41 V112 C182 162 144 196 100 214 C56 196 18 162 18 112 V41 Z" fill="#fff"/>
+    <path d="M100 22 L174 46 V74 H26 V46 Z" fill="#1d5c3a"/>
+    <text x="100" y="58" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="700" fill="#fff" letter-spacing="3">COURSE</text>
+    <text x="100" y="104" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="600" fill="#12402a">Certified</text>
+    <rect x="4" y="118" width="192" height="34" rx="3" fill="#b8913a"/>
+    <text x="100" y="141" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="800" fill="#fff" letter-spacing="1.5">COMPLETED</text>
+    <text x="100" y="180" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="700" fill="#12402a">${esc(year)}</text>
+  </svg>`;
+
   function render(c, preview) {
-    const date = new Date(c.issued + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-    const logo = safeImg(c.logo);
-    document.title = `Certificate of Completion — ${c.name}`;
-    out.innerHTML = `<div class="page"><div class="b1"></div><div class="b2"></div><div class="b3"></div>
-      <div class="corner k1"></div><div class="corner k2"></div><div class="corner k3"></div><div class="corner k4"></div>
-      ${logo ? `<div class="wm"><img src="${logo}" alt=""></div>` : ''}
+    const date = new Date(c.issued + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
+    const logo = safeImg(c.logo), sig = safeImg(c.signature);
+    document.title = `Certificate of completion — ${c.name}`;
+    out.innerHTML = `<div class="page">
+      <div class="bd1"></div><div class="bd2"></div><div class="bd3"></div><div class="bd4"></div>
+      <div class="cn cn1"></div><div class="cn cn2"></div><div class="cn cn3"></div><div class="cn cn4"></div>
+      ${preview ? '<div class="pv">PREVIEW</div>' : ''}
       <div class="inner">
-        ${logo ? `<img class="logo" src="${logo}" alt="">` : ''}
-        <div class="inst">${esc(c.institute)}</div>
-        <div class="orn">◆</div>
-        <h1>Certificate<small>of Completion</small></h1>
-        <div class="lead">This certificate is proudly presented to</div>
+        <div class="badge">${badge((c.issued || '').slice(0, 4))}</div>
+        <h1>Certificate of completion</h1>
+        <div class="accent"></div>
+        <div class="label">This is to certify that</div>
         <div class="name">${esc(c.name)}</div>
-        <div class="course">for successfully completing the course in<br><b>${esc(c.course)}</b><br>covering bookkeeping, sales, purchases, banking, payroll, GST / VAT and financial reporting,<br>conducted by <b style="font-size:inherit">${esc(c.institute)}</b>.</div>
-        <div class="foot">
-          <div class="sig"><div class="who">${esc(c.signName || '')}</div><div class="line"></div><div class="role">${esc(c.signRole || 'Course Instructor')}</div>${esc(c.institute)}</div>
-          <div class="seal"><div>CERTIFIED<b>${esc((c.issued || '').slice(0, 4))}</b>COMPLETION</div></div>
-          <div class="sig"><div class="who">${esc(date)}</div><div class="line"></div><div class="role">Date of issue</div>&nbsp;</div>
+        <div class="text">Has successfully completed the course:</div>
+        <div class="course">${esc(c.course)}</div>
+        <div class="cov">Covering bookkeeping, sales, purchases, banking, payroll, GST / VAT and financial reporting</div>
+        <div class="by">Conducted by <b>${esc(c.institute)}</b></div>
+        <div class="date">Dated: ${esc(date)}</div>
+        <div class="bottom">
+          <div class="org">${logo ? `<img src="${logo}" alt="">` : ''}<div><div class="on">${esc(c.institute)}</div><div class="os">Issuing institute</div></div></div>
+          <div class="sig"><div class="img">${sig ? `<img src="${sig}" alt="">` : ''}</div><div class="line"></div>
+            <div class="sn">${esc(c.signName || '')}</div><div class="sr">${esc(c.signRole || 'Course Instructor')}<br>${esc(c.institute)}</div></div>
         </div>
       </div>
-      <div class="meta"><span>Certificate No. ${esc(c.code)}</span><span>${preview ? 'PREVIEW — not a valid certificate' : ''}</span></div></div>`;
+      <div class="no">CERTIFICATE NO. ${esc(c.code)}</div></div>`;
     document.getElementById('bar').hidden = false;
   }
 
   if (qs.get('preview')) {
-    // Institute panel sends its settings with postMessage (works from the web and the desktop app).
+    // The Institute panel sends its settings with postMessage (works from the web and the desktop app).
     out.innerHTML = '<div class="msg">Loading preview…</div>';
     addEventListener('message', e => { if (e.data && e.data.type === 'sqb-cert-preview') { render(e.data.cert, true); e.source && e.source.postMessage({ type: 'sqb-cert-ack' }, '*'); } });
     window.opener && window.opener.postMessage({ type: 'sqb-cert-ready' }, '*');

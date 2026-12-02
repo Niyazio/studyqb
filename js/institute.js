@@ -34,7 +34,7 @@ function renderInstitute() {
       <div class="hbar" style="margin-top:12px"><span style="width:${pct}%"></span></div>
       <div class="small muted">${curList.length} student${curList.length === 1 ? '' : 's'} in this plan · ${used} of ${total} credits used</div></div>
     <div class="card" style="flex:1 1 300px"><div class="card-h"><h2>Certificate</h2>${i.hasLogo ? '<span class="pill Paid">Logo added</span>' : '<span class="pill Open">No logo yet</span>'}</div>
-      <table><tr><td class="muted">Course</td><td><b>${esc(i.certCourse || 'QuickBooks Accounting')}</b></td></tr><tr><td class="muted">Signed by</td><td><b>${esc(i.certSignName || '—')}</b></td></tr><tr><td class="muted">Role</td><td><b>${esc(i.certSignRole || 'Course Instructor')}</b></td></tr></table>
+      <table><tr><td class="muted">Course</td><td><b>${esc(i.certCourse || 'QuickBooks Accounting')}</b></td></tr><tr><td class="muted">Signed by</td><td><b>${esc(i.certSignName || '—')}</b></td></tr><tr><td class="muted">Role</td><td><b>${esc(i.certSignRole || 'Course Instructor')}</b></td></tr><tr><td class="muted">Signature</td><td><b>${i.hasSignature ? 'Added' : '—'}</b></td></tr></table>
       <div class="btn-group" style="margin-top:12px"><button class="btn primary" id="instCert">Certificate settings</button></div></div>
   </div>
   <div class="page-head" style="margin-top:22px"><h2 style="margin:0">Students</h2><div class="btn-group"><input id="instQ" placeholder="Search students" style="width:220px"><button class="btn" id="instExport">⬇ Export list</button><button class="btn primary" id="instAdd" ${!a.ok || !left ? `disabled title="${!a.ok ? 'Your plan is not active' : 'No company credits left'}"` : ''}>＋ Add students</button></div></div>
@@ -93,22 +93,25 @@ function removalRequestForm(st) {
 }
 
 /* Certificate settings: institute logo, signatory name and role, course title. */
-function resizeLogo(file) {
+function resizeLogo(file, max = 480) {
   return new Promise((res, rej) => {
     if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return rej(new Error('Choose a PNG, JPG or WEBP image'));
     const img = new Image(), url = URL.createObjectURL(file);
-    img.onload = () => { const k = Math.min(1, 480 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/png')); };
+    img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/png')); };
     img.onerror = () => rej(new Error('This image could not be read')); img.src = url;
   });
 }
 async function certSettingsForm() {
   let cs; try { cs = await instApi('/api/inst/certificate-settings'); } catch (e) { return toast(e.message); }
-  let logo = cs.logo;
+  let logo = cs.logo, sign = cs.signature;
   openModal(`${modalHead('Certificate settings')}<div class="m-body">
     <p class="small muted">These details are printed on the completion certificates you release. Exam marks are never printed.</p>
     <label>Institute logo</label>
     <div style="display:flex;gap:14px;align-items:center;margin-bottom:6px"><div id="csLogoBox" style="width:110px;height:70px;border:1px dashed var(--line-2);border-radius:8px;display:grid;place-items:center;overflow:hidden;background:#fff"></div>
       <div><input type="file" id="csFile" accept="image/png,image/jpeg,image/webp" style="width:auto"><div class="small muted">PNG, JPG or WEBP. A transparent PNG looks best.</div><button class="btn sm" id="csRm" style="margin-top:6px">Remove logo</button></div></div>
+    <label>Signature (optional)</label>
+    <div style="display:flex;gap:14px;align-items:center;margin-bottom:6px"><div id="csSigBox" style="width:160px;height:60px;border:1px dashed var(--line-2);border-radius:8px;display:grid;place-items:center;overflow:hidden;background:#fff"></div>
+      <div><input type="file" id="csSigFile" accept="image/png,image/jpeg,image/webp" style="width:auto"><div class="small muted">Sign on white paper and take a clear photo or scan, or use a transparent PNG.</div><button class="btn sm" id="csSigRm" style="margin-top:6px">Remove signature</button></div></div>
     <div class="form-grid" style="margin:10px 0 6px"><div><label>Instructor / signatory name</label><input id="csName" maxlength="80" value="${esc(cs.signName)}" placeholder="e.g. John Carter"></div>
     <div><label>Role</label><input id="csRole" maxlength="80" value="${esc(cs.signRole)}" placeholder="Course Instructor"></div></div>
     <label>Course title</label><input id="csCourse" maxlength="90" value="${esc(cs.course)}" placeholder="QuickBooks Accounting">
@@ -116,12 +119,16 @@ async function certSettingsForm() {
     <div class="m-foot"><button class="btn" id="csPrev">Preview certificate</button><span class="err" id="csErr"></span><button class="btn primary" id="csSave">Save</button></div>`);
   const showLogo = () => { $('#csLogoBox').innerHTML = logo ? `<img src="${logo}" style="max-width:100%;max-height:100%">` : '<span class="small muted">No logo</span>'; };
   showLogo();
+  const showSig = () => { $('#csSigBox').innerHTML = sign ? `<img src="${sign}" style="max-width:100%;max-height:100%">` : '<span class="small muted">No signature</span>'; };
+  showSig();
+  $('#csSigFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { sign = await resizeLogo(f, 640); showSig(); $('#csErr').textContent = ''; } catch (er) { $('#csErr').textContent = er.message; } };
+  $('#csSigRm').onclick = () => { sign = ''; $('#csSigFile').value = ''; showSig(); };
   $('#csFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { logo = await resizeLogo(f); showLogo(); $('#csErr').textContent = ''; } catch (er) { $('#csErr').textContent = er.message; } };
   $('#csRm').onclick = () => { logo = ''; $('#csFile').value = ''; showLogo(); };
-  const vals = () => ({ logo, signName: $('#csName').value.trim(), signRole: $('#csRole').value.trim(), course: $('#csCourse').value.trim() });
+  const vals = () => ({ logo, signature: sign, signName: $('#csName').value.trim(), signRole: $('#csRole').value.trim(), course: $('#csCourse').value.trim() });
   $('#csPrev').onclick = () => {
     const v = vals(), w = window.open(certLink('').replace(/\?code=$/, '?preview=1'), '_blank');
-    const cert = { name: 'Angel Martin', institute: cs.institute, course: v.course || 'QuickBooks Accounting', signName: v.signName, signRole: v.signRole || 'Course Instructor', logo: v.logo, issued: today(), code: 'SQB-0000-PREVIEW' };
+    const cert = { name: 'Angel Martin', institute: cs.institute, course: v.course || 'QuickBooks Accounting', signName: v.signName, signRole: v.signRole || 'Course Instructor', logo: v.logo, signature: v.signature, issued: today(), code: 'SQB-0000-PREVIEW' };
     const onMsg = e => { if (e.source === w && e.data?.type === 'sqb-cert-ready') w.postMessage({ type: 'sqb-cert-preview', cert }, '*'); if (e.source === w && e.data?.type === 'sqb-cert-ack') removeEventListener('message', onMsg); };
     addEventListener('message', onMsg);
   };
