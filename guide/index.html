@@ -79,7 +79,7 @@
   <b>Money out</b><a href="#expenses">8. Expenses &amp; cheques</a><a href="#bills">9. Bills &amp; paying bills</a><a href="#purchasing">10. Purchase orders &amp; item receipts</a>
   <b>Banking &amp; month end</b><a href="#banking">11. Bank transactions &amp; rules</a><a href="#reconcile">12. Reconciling</a><a href="#payroll">13. Payroll</a><a href="#gst">14. GST / sales tax</a><a href="#journal">15. Journal entries &amp; recurring</a>
   <b>Results</b><a href="#reports">16. Reports</a><a href="#practice">17. Practice projects</a><a href="#monthend">18. Month-end checklist</a>
-  <b>Accounts &amp; admin</b><a href="#plans">19. Your plan &amp; access</a><a href="#admin">20. Admin panel</a><a href="#institutes">21. Institutes</a><a href="#glossary">22. Glossary</a>
+  <b>Accounts &amp; teaching</b><a href="#plans">19. Your plan &amp; access</a><a href="#instructors">20. For instructors</a><a href="#glossary">21. Glossary</a>
 </nav>
 <main>
 
@@ -107,7 +107,7 @@
   <li>The first time, StudyQB asks you to <b>choose your own password</b>. Pick one only you know (at least 8 characters).</li>
 </ol>
 <figure><img src="img/01-sign-in.png" alt="Sign-in screen"><figcaption>The sign-in screen.</figcaption></figure>
-<div class="box tip"><h4>💡 Tip</h4>Forgot your password? Ask your instructor — they can reset it from the admin panel and give you a temporary one.</div>
+<div class="box tip"><h4>💡 Tip</h4>Forgot your password? Ask your instructor or institute — they will arrange a temporary one for you.</div>
 
 <h3>Your dashboard</h3>
 <p>After signing in you land on the <b>Dashboard</b>: a summary of the business at a glance.</p>
@@ -447,40 +447,49 @@ Income is recorded when it is <b>earned</b> (accrual accounting), not when cash 
 <figure><img src="img/39-customise.png" alt="Customise"><figcaption>Customise: theme, pinned apps and dashboard widgets.</figcaption></figure>
 
 <!-- 20 -->
-<h2 id="admin">20. Admin panel (administrators)</h2>
-<p>Open <b>studyqb.vercel.app/admin</b> and sign in with the admin account.</p>
-<figure><img src="img/42-admin-overview.png" alt="Admin overview"><figcaption>Overview: students, active access, expiring soon, revenue and pending requests.</figcaption></figure>
-<h3>Users &amp; access</h3>
+<h2 id="instructors">20. For instructors: teaching with StudyQB</h2>
+<p>This chapter is for teachers and trainers who use StudyQB in class. Everything here is done inside the StudyQB app itself.</p>
+<h3>Preparing a starting company for your class</h3>
 <ol class="steps">
-  <li><b>Add user</b>: name, email, role (student, instructor or institute manager), batch and plan. Leave the password blank to generate one.</li>
-  <li>Copy the sign-in details shown once and share them privately with the student.</li>
-  <li>Use <b>Edit</b> to change access dates, suspend, reset a password or override the company limit; use <b>Import CSV</b> to add a whole batch.</li>
-  <li>Tick several users and use <b>Bulk action</b> to extend access, change plans, suspend or delete.</li>
+  <li>Click <b>⚙ → Create practice company</b>. Start from the sample company, or from a blank company with the standard chart of accounts.</li>
+  <li>Set it up the way you want students to begin: company details, customers, suppliers, products and opening balances.</li>
+  <li>Click <b>⚙ → Back up company</b>. A file such as <i>StudyQB backup - …json</i> downloads.</li>
+  <li>Share that file with your students (email, class drive or learning platform).</li>
+  <li>Students open StudyQB and click <b>⚙ → Restore company</b>. They now all start from exactly the same point.</li>
 </ol>
-<figure><img src="img/43-admin-users.png" alt="Users"><figcaption>Users &amp; access.</figcaption></figure>
-<figure><img src="img/44-admin-add-user.png" alt="Add user"><figcaption>Adding a student.</figcaption></figure>
-<h3>Plan requests</h3>
-<p>When a student chooses a plan, it appears here. Confirm you received the payment, then click <b>Approve</b> — the payment is recorded and access is given. <b>Reject</b> if no payment arrived.</p>
-<figure><img src="img/46-admin-requests.png" alt="Plan requests"><figcaption>A request waiting for approval.</figcaption></figure>
-<h3>Plans &amp; pricing</h3>
-<p>Separate tabs for <b>Student plans</b> and <b>Institute plans</b>: duration, practice companies, seats (institutes) and price. Prices are never public — students only see them when they need to choose a plan. Turn a plan off to hide it.</p>
-<figure><img src="img/47-admin-plans.png" alt="Plans"><figcaption>Plans &amp; pricing.</figcaption></figure>
-<h3>Payments &amp; settings</h3>
-<figure><img src="img/48-admin-payments.png" alt="Payments"><figcaption>Every payment recorded, exportable to CSV.</figcaption></figure>
-<figure><img src="img/49-admin-settings.png" alt="Settings"><figcaption>Organisation name, currency, support contact, payment instructions and self sign-up.</figcaption></figure>
-
-<!-- 21 -->
-<h2 id="institutes">21. Institutes</h2>
-<ol class="steps">
-  <li>Create an <b>institute plan</b> under Plans &amp; pricing → Institute plans (duration, seats, companies per student, price).</li>
-  <li><b>Institutes → Add institute</b>: name, contact, plan and an optional <b>manager login</b>.</li>
-  <li>Share the manager's sign-in details. The manager opens <b>/admin</b> and sees the <b>Institute panel</b>, where they add and manage only their own students, up to the number of seats.</li>
-  <li>Institute students get access while the institute's plan is active. When it ends, the manager chooses a renewal plan in StudyQB and you approve it under Plan requests.</li>
-</ol>
-<figure><img src="img/45-admin-institutes.png" alt="Institutes"><figcaption>Institutes with plan, seats used and access dates.</figcaption></figure>
+<div class="box tip"><h4>💡 Tip</h4>Keep one backup per lesson ("Week 3 – after invoicing"). If a student gets lost, they restore that file and continue from there.</div>
+<h3>Teaching in front of the class</h3>
+<ul>
+  <li>Keep <b>Behind the scenes</b> open on every form (⚙ → Customise) so students see the debits and credits as you type.</li>
+  <li>Use the <b>👁</b> button on the dashboard to hide amounts, and <b>dark mode</b> for projectors.</li>
+  <li>Use the search bar (<kbd>/</kbd>) to jump quickly to any page or transaction.</li>
+  <li>The <b>Learn</b> page inside StudyQB lists real-work situations and the transaction to use for each.</li>
+</ul>
+<h3>Checking students' work</h3>
+<table><tr><th>Ask students to submit</th><th>How they produce it</th><th>What it shows you</th></tr>
+<tr><td>A company backup</td><td>⚙ → Back up company</td><td>Everything: restore it on your own computer as a new company and review it</td></tr>
+<tr><td>Trial Balance, P&amp;L, Balance Sheet</td><td>Reports → open the report → Print (save as PDF) or Export CSV</td><td>Whether the totals match your answer key</td></tr>
+<tr><td>Journal export</td><td>⚙ → Export data</td><td>Every debit and credit, ready to compare in Excel</td></tr>
+<tr><td>Audit log</td><td>⚙ → Audit log</td><td>Who added, changed or deleted each transaction, and when</td></tr>
+<tr><td>Reconciliation report</td><td>Reconcile → History → View report</td><td>Whether the bank reconciliation was completed correctly</td></tr>
+</table>
+<div class="box tip"><h4>💡 Tip</h4>Make your answer key by completing the exercise yourself in a copy of the starting company, then compare students' Trial Balances with yours.</div>
+<h3>A suggested course outline</h3>
+<table><tr><th>Week</th><th>Topics</th><th>Guide chapters</th></tr>
+<tr><td>1</td><td>The accounting equation, debits and credits, finding your way around</td><td>1–3</td></tr>
+<tr><td>2</td><td>Customers, products, quotes and invoices</td><td>4–5</td></tr>
+<tr><td>3</td><td>Payments, deposits, sales receipts and credit notes</td><td>6–7</td></tr>
+<tr><td>4</td><td>Expenses, bills and paying bills</td><td>8–9</td></tr>
+<tr><td>5</td><td>Purchasing and inventory</td><td>10</td></tr>
+<tr><td>6</td><td>Bank transactions, rules and reconciliation</td><td>11–12</td></tr>
+<tr><td>7</td><td>Payroll, GST and adjusting journal entries</td><td>13–15</td></tr>
+<tr><td>8</td><td>Reports, month-end close and the practice projects</td><td>16–18</td></tr>
+</table>
+<h3>When a student needs help with their account</h3>
+<p>Forgotten passwords, new student accounts and access dates are handled by your StudyQB administrator. Students can always see their plan and access date in their <b>account menu</b> (the round initial, top right).</p>
 
 <!-- 22 -->
-<h2 id="glossary">22. Glossary</h2>
+<h2 id="glossary">21. Glossary</h2>
 <table>
 <tr><td class="k">Accrual basis</td><td>Income and expenses are recorded when earned or incurred, not when cash moves.</td></tr>
 <tr><td class="k">Accounts Receivable (A/R)</td><td>Money customers owe the business.</td></tr>
