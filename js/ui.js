@@ -27,6 +27,9 @@ function journalPreview(lines) {
     <tr class="total"><td colspan="2">${d === c ? '✅ Debits = Credits' : '<span class="err">❌ Not balanced</span>'}</td><td class="num">${money(d)}</td><td class="num">${money(c)}</td></tr></table>`;
 }
 
+/* Public site pages (guide, downloads): relative on the web, full address inside the desktop app. */
+function siteUrl(p) { if (location.protocol.startsWith('http')) return p; return ((window.STUDYQB_AUTH && STUDYQB_AUTH.base) || 'https://studyqb.vercel.app') + '/' + p; }
+
 /* ---------- Navigation ---------- */
 const NAV = [
   [null, [['dashboard', '🏠', 'Dashboard'], ['banking', '🏦', 'Banking'], ['feed', '📋', 'To-do']]],
@@ -51,7 +54,7 @@ const GEAR_MENU = [
   ['Your company', [['settings', 'Account and settings'], ['users', 'Manage users'], ['formstyle', 'Custom form styles'], ['accounts', 'Chart of accounts'], ['employees', 'Payroll settings']]],
   ['Lists', [['lists', 'All lists'], ['products', 'Products and services'], ['recurring', 'Recurring transactions'], ['rules', 'Bank rules']]],
   ['Tools', [['reconcile', 'Reconcile'], ['importdata', 'Import data'], ['export', 'Export data'], ['audit', 'Audit log'], ['backup', 'Back up company'], ['restore', 'Restore company']]],
-  ['Profile', [['switch', 'Switch company'], ['newco', 'Create practice company'], ['reset', 'Reset this company'], ['learn', 'Lessons & help']]],
+  ['Profile', [['switch', 'Switch company'], ['newco', 'Create practice company'], ['reset', 'Reset this company'], ['learn', 'Lessons & help'], ['guide', 'User guide (PDF manual)'], ['download', 'Download desktop apps']]],
 ];
 function showMenu(id, anchor, html, align = 'left') {
   $$('.menu-pop').forEach(m => m.id !== id && m.classList.add('hidden'));
@@ -451,6 +454,8 @@ VIEWS.learn = () => {
     'Set the workshop rent as a scheduled recurring bill.',
   ];
   return `<h1>Lessons & practice</h1>
+  <div class="card" style="margin-bottom:16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:260px"><h2 style="margin:0 0 4px">📘 StudyQB User Guide</h2><div class="muted">The complete manual: every screen with screenshots, numbered steps, the journal entry behind each transaction, practice projects and a month-end checklist.</div></div>
+    <div class="btn-group"><a class="btn primary" href="${siteUrl('guide/')}" target="_blank" style="text-decoration:none">Read the guide</a><a class="btn" href="${siteUrl('guide/StudyQB-User-Guide.pdf')}" target="_blank" style="text-decoration:none">⬇ PDF manual</a><a class="btn" href="${siteUrl('download.html')}" target="_blank" style="text-decoration:none">💻 Desktop apps</a></div></div>
   <div class="card" style="margin-bottom:16px"><h2>💼 On the job: which transaction do I use?</h2>
     <p class="muted">These workflows and terms are standard across professional cloud accounting packages — learn them here and you'll recognise them at work.</p>
     <table><tr><th style="width:40%">Situation</th><th>What to do in StudyQB</th></tr>${W.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table></div>

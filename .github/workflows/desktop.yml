@@ -24,7 +24,7 @@ jobs:
       run:
         working-directory: desktop
     env:
-      STUDYQB_SERVER: ${{ vars.STUDYQB_SERVER }}
+      STUDYQB_SERVER: ${{ vars.STUDYQB_SERVER || 'https://studyqb.vercel.app' }}
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
       - uses: actions/checkout@v4

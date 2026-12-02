@@ -57,7 +57,8 @@
       <label>Email</label><input id="auEmail" type="email" autocomplete="username"><label>Password</label><input id="auPw" type="password" autocomplete="current-password">
       <div class="err" id="auErr" style="margin:10px 0;min-height:18px">${e(msg)}</div><button class="btn primary" style="width:100%" id="auGo">Sign in</button>
       <div id="auExtra">${signupHtml()}</div>
-      <p class="small muted" style="text-align:center">Forgot your password? Ask your instructor to reset it.</p>`);
+      <p class="small muted" style="text-align:center">Forgot your password? Ask your instructor to reset it.</p>
+      <p class="small" style="text-align:center;margin-top:14px;border-top:1px solid var(--line);padding-top:14px">${IS_DESKTOP ? '' : '<a href="download.html">💻 Download the app</a> · '}<a href="${IS_DESKTOP ? (BASE || 'https://studyqb.vercel.app') + '/guide/' : 'guide/'}" target="_blank">📘 User guide</a></p>`);
     const go = async () => {
       const btn = $('#auGo', el); if (btn.disabled) return;
       if (!$('#auEmail', el).value.trim() || !$('#auPw', el).value) return $('#auErr', el).textContent = 'Enter your email and password';

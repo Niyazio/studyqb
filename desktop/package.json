@@ -22,14 +22,35 @@
     "appId": "com.studyqb.desktop",
     "productName": "StudyQB",
     "copyright": "StudyQB - for education",
-    "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["main.js", "app/**/*"],
-    "artifactName": "StudyQB-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "app/**/*"
+    ],
+    "artifactName": "StudyQB-${os}-${arch}.${ext}",
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "build/icon.png"
     },
-    "portable": { "artifactName": "StudyQB-${version}-portable.exe" },
+    "portable": {
+      "artifactName": "StudyQB-Windows-Portable.exe"
+    },
     "nsis": {
       "oneClick": false,
       "perMachine": false,
@@ -37,13 +58,30 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "StudyQB",
-      "artifactName": "StudyQB-Setup-${version}.exe"
+      "artifactName": "StudyQB-Windows-Setup.exe"
     },
     "mac": {
-      "target": [{ "target": "dmg", "arch": ["universal"] }, { "target": "zip", "arch": ["universal"] }],
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
       "category": "public.app-category.education",
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "artifactName": "StudyQB-Mac.${ext}"
     },
-    "dmg": { "artifactName": "StudyQB-${version}-mac.dmg", "title": "StudyQB" }
+    "dmg": {
+      "artifactName": "StudyQB-Mac.dmg",
+      "title": "StudyQB"
+    }
   }
 }

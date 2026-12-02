@@ -72,6 +72,8 @@ function gearAction(k) {
     return download(`StudyQB journal export ${today()}.csv`, rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv');
   }
   if (k === 'switch') return showMenu('companyMenu', $('#companyBtn'), companyMenuHtml());
+  if (k === 'guide') return window.open(siteUrl('guide/'), '_blank');
+  if (k === 'download') return window.open(siteUrl('download.html'), '_blank');
   if (k === 'newco') return newCompanyForm();
   if (k === 'reset') return resetCompanyForm();
   go(k);

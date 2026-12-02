@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyQB User Guide — learn accounting step by step</title>
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<style>
+  :root{--brand:#1d5c3a;--soft:#e7f1eb;--ink:#111412;--muted:#5d6661;--line:#dfe3e0;--bg:#f6f7f6}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Inter","Segoe UI",system-ui,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6;font-size:15.5px}
+  a{color:var(--brand)}
+  header.top{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:10px 22px}
+  header.top img{height:32px}
+  header.top .sp{flex:1}
+  .btn{display:inline-block;padding:8px 16px;border-radius:20px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-weight:600;text-decoration:none;font-size:14px}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .wrap{display:flex;max-width:1280px;margin:0 auto}
+  nav.toc{width:270px;flex:none;position:sticky;top:57px;align-self:flex-start;max-height:calc(100vh - 57px);overflow:auto;padding:22px 10px 40px 22px;font-size:14px}
+  nav.toc b{display:block;margin:14px 0 4px;color:var(--muted);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase}
+  nav.toc a{display:block;padding:3px 8px;border-radius:6px;text-decoration:none;color:var(--ink)}
+  nav.toc a:hover{background:var(--soft)}
+  main{flex:1;min-width:0;padding:26px 34px 80px;background:#fff;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+  h1{font-size:34px;margin:0 0 6px;letter-spacing:-.02em}
+  h2{font-size:25px;margin:54px 0 10px;padding-top:12px;border-top:3px solid var(--brand)}
+  h3{font-size:18px;margin:30px 0 8px}
+  .lead{font-size:17px;color:var(--muted)}
+  figure{margin:14px 0 20px}
+  figure img{width:100%;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.07)}
+  figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+  ol.steps{padding-left:0;list-style:none;counter-reset:s}
+  ol.steps li{counter-increment:s;position:relative;padding:4px 0 6px 40px}
+  ol.steps li::before{content:counter(s);position:absolute;left:0;top:4px;width:27px;height:27px;border-radius:50%;background:var(--brand);color:#fff;font-weight:700;font-size:13.5px;display:grid;place-items:center}
+  .box{border-radius:10px;padding:14px 18px;margin:16px 0;border:1px solid var(--line)}
+  .box.books{background:#f4f8f5;border-left:5px solid var(--brand)}
+  .box.tip{background:#fff8e8;border-left:5px solid #c98a12}
+  .box.practice{background:#eef3fb;border-left:5px solid #2f6fb5}
+  .box h4{margin:0 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.06em}
+  table{border-collapse:collapse;width:100%;margin:8px 0;font-size:14.5px}
+  th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left}
+  th{background:#f2f4f3;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em}
+  td.n{text-align:right;font-variant-numeric:tabular-nums}
+  .cover{background:linear-gradient(135deg,#14472c,#1d5c3a 55%,#3f9a68);color:#fff;border-radius:16px;padding:40px 36px;margin-bottom:26px}
+  .cover h1{color:#fff;font-size:40px}
+  .cover p{color:#e6f2ea;font-size:17px;max-width:640px}
+  .cover .btn{margin:6px 8px 0 0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+  .grid .card{border:1px solid var(--line);border-radius:10px;padding:14px}
+  kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px;font-size:13px;background:#fafafa}
+  .k{font-weight:700}
+  @media(max-width:900px){nav.toc{display:none}main{padding:18px}}
+  @media print{
+    header.top,nav.toc,.noprint{display:none!important}
+    body{background:#fff;font-size:11.5pt}
+    main{border:0;padding:0}
+    .wrap{display:block}
+    h2{break-before:page;margin-top:0}
+    figure,.box,table{break-inside:avoid}
+    figure img{box-shadow:none}
+    .cover{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    h3,h2{break-after:avoid}
+    h3+figure,h3+ol,h3+p{break-before:avoid}
+    .box,th,ol.steps li::before{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    a{color:var(--ink);text-decoration:none}
+  }
+</style>
+</head>
+<body>
+<header class="top noprint">
+  <a href="../"><img src="../assets/logo.svg" alt="StudyQB"></a><b>User guide</b><span class="sp"></span>
+  <a class="btn" href="../download.html">Download apps</a>
+  <a class="btn" href="StudyQB-User-Guide.pdf" download>Download PDF manual</a>
+  <a class="btn primary" href="../">Open StudyQB</a>
+</header>
+<div class="wrap">
+<nav class="toc">
+  <b>Start</b><a href="#start">1. Getting started</a><a href="#navigate">2. Finding your way around</a><a href="#setup">3. Company set-up</a>
+  <b>Money in</b><a href="#customers">4. Customers &amp; products</a><a href="#quotes">5. Quotes &amp; invoices</a><a href="#payments">6. Payments &amp; deposits</a><a href="#otherSales">7. Sales receipts &amp; credit notes</a>
+  <b>Money out</b><a href="#expenses">8. Expenses &amp; cheques</a><a href="#bills">9. Bills &amp; paying bills</a><a href="#purchasing">10. Purchase orders &amp; item receipts</a>
+  <b>Banking &amp; month end</b><a href="#banking">11. Bank transactions &amp; rules</a><a href="#reconcile">12. Reconciling</a><a href="#payroll">13. Payroll</a><a href="#gst">14. GST / sales tax</a><a href="#journal">15. Journal entries &amp; recurring</a>
+  <b>Results</b><a href="#reports">16. Reports</a><a href="#practice">17. Practice projects</a><a href="#monthend">18. Month-end checklist</a>
+  <b>Accounts &amp; admin</b><a href="#plans">19. Your plan &amp; access</a><a href="#admin">20. Admin panel</a><a href="#institutes">21. Institutes</a><a href="#glossary">22. Glossary</a>
+</nav>
+<main>
+
+<section class="cover">
+  <h1>StudyQB User Guide</h1>
+  <p>A step-by-step manual for learning bookkeeping with StudyQB. Every chapter shows the screen, the exact steps, and what each transaction does to the accounts — so you understand the <i>why</i>, not just the clicks.</p>
+  <p style="font-size:14px">Use the practice company "Sunrise Landscaping" that opens the first time you sign in. You can reset it any time, so experiment freely.</p>
+  <span class="noprint"><a class="btn" href="StudyQB-User-Guide.pdf" download>⬇ Download PDF manual</a><a class="btn" href="../download.html">💻 Windows &amp; Mac apps</a></span>
+</section>
+
+<h3 style="margin-top:0">How to use this guide</h3>
+<div class="grid">
+  <div class="card"><b>📘 Steps</b><br>Numbered steps you follow on screen.</div>
+  <div class="card" style="border-left:5px solid #1d5c3a"><b>📗 In the books</b><br>The debits and credits StudyQB records for you.</div>
+  <div class="card" style="border-left:5px solid #c98a12"><b>💡 Tip</b><br>Shortcuts and real-workplace advice.</div>
+  <div class="card" style="border-left:5px solid #2f6fb5"><b>✏️ Practice</b><br>A small exercise to try straight away.</div>
+</div>
+
+<!-- 1 -->
+<h2 id="start">1. Getting started</h2>
+<h3>Signing in</h3>
+<ol class="steps">
+  <li>Open <b>studyqb.vercel.app</b> in Chrome, Edge, Safari or Firefox — or open the StudyQB desktop app.</li>
+  <li>Type the <b>email</b> and <b>password</b> your instructor or institute gave you, then press <kbd>Enter</kbd> or click <b>Sign in</b>.</li>
+  <li>The first time, StudyQB asks you to <b>choose your own password</b>. Pick one only you know (at least 8 characters).</li>
+</ol>
+<figure><img src="img/01-sign-in.png" alt="Sign-in screen"><figcaption>The sign-in screen.</figcaption></figure>
+<div class="box tip"><h4>💡 Tip</h4>Forgot your password? Ask your instructor — they can reset it from the admin panel and give you a temporary one.</div>
+
+<h3>Your dashboard</h3>
+<p>After signing in you land on the <b>Dashboard</b>: a summary of the business at a glance.</p>
+<figure><img src="img/02-dashboard.png" alt="Dashboard"><figcaption>The dashboard of the practice company.</figcaption></figure>
+<table><tr><th>Area</th><th>What it shows</th></tr>
+<tr><td>App buttons</td><td>Jump straight to Accounting, Expenses &amp; bills, Sales, Customers, Inventory, Payroll, GST and Cash flow.</td></tr>
+<tr><td>Create actions</td><td>One-click buttons for the most common transactions. <b>Show all</b> opens the full Create menu.</td></tr>
+<tr><td>Sales &amp; get paid funnel</td><td>Money customers still owe (and how much is overdue), payments received, and payments already banked.</td></tr>
+<tr><td>Bank accounts</td><td>The balance the bank reports versus the balance in StudyQB, and how many bank lines are waiting to be reviewed.</td></tr>
+<tr><td>Profit &amp; loss / Expenses</td><td>Income, expenses and profit for the period you choose, and where the money was spent.</td></tr>
+<tr><td>To-do</td><td>Things that need attention: overdue invoices, bills due, unbanked payments, accounts to reconcile.</td></tr>
+</table>
+<div class="box tip"><h4>💡 Tip</h4>The 👁 button hides all amounts — handy when someone is looking over your shoulder or you are presenting on a projector.</div>
+
+<!-- 2 -->
+<h2 id="navigate">2. Finding your way around</h2>
+<h3>The left sidebar</h3>
+<table><tr><th>Button</th><th>Use it to</th></tr>
+<tr><td class="k">Create</td><td>Start any new transaction or record (invoice, bill, expense, customer…).</td></tr>
+<tr><td class="k">Bookmarks</td><td>Open pages you saved with the bookmark ☆ button in the top bar.</td></tr>
+<tr><td class="k">Dashboard</td><td>Return to the home screen.</td></tr>
+<tr><td class="k">Feed</td><td>Your to-do list.</td></tr>
+<tr><td class="k">Reports</td><td>All financial reports.</td></tr>
+<tr><td class="k">Apps</td><td>Every area of StudyQB, grouped. Click 📌 next to an app to pin it under <b>Pinned</b>.</td></tr>
+<tr><td class="k">Customise</td><td>Choose light or dark mode, pinned apps and dashboard widgets.</td></tr>
+</table>
+<figure><img src="img/04-apps-panel.png" alt="Apps panel"><figcaption>The Apps panel with the Accounting group open.</figcaption></figure>
+<h3>The Create menu</h3>
+<p>Click <b>＋ Create</b>. Transactions are grouped by who they involve: <b>Customers</b>, <b>Suppliers</b>, <b>Employees</b> and <b>Other</b>.</p>
+<figure><img src="img/03-create-menu.png" alt="Create menu"><figcaption>The Create menu.</figcaption></figure>
+<h3>The settings (⚙) menu</h3>
+<p>Company settings, lists, tools (reconcile, import, export, audit log, back-up) and switching between practice companies.</p>
+<figure><img src="img/05-settings-menu.png" alt="Settings menu"><figcaption>The ⚙ menu.</figcaption></figure>
+<h3>Search</h3>
+<p>Click the search bar (or press <kbd>/</kbd>) and type a customer name, invoice number, amount or page name. Click a result to open it.</p>
+<h3>Light and dark mode</h3>
+<figure><img src="img/40-dark-mode.png" alt="Dark mode"><figcaption>Dark mode — switch with the 🌙 button in the top bar.</figcaption></figure>
+
+<!-- 3 -->
+<h2 id="setup">3. Company set-up</h2>
+<h3>Company settings</h3>
+<ol class="steps">
+  <li>Click <b>⚙ → Account and settings</b>.</li>
+  <li><b>Company</b> tab: business name, legal name, tax ID, email, phone and address. These appear on invoices.</li>
+  <li><b>Sales</b> tab: default payment terms and the next invoice and quote numbers.</li>
+  <li><b>Advanced</b> tab: first month of the financial year, currency symbol, tax name (GST/VAT) and rate, and the <b>closing date</b> that locks old periods.</li>
+  <li>Click <b>Save</b>.</li>
+</ol>
+<figure><img src="img/06-company-settings.png" alt="Company settings"><figcaption>Account and settings.</figcaption></figure>
+<h3>The chart of accounts</h3>
+<p>The chart of accounts is the list of every "bucket" money is recorded in. Each account has a <b>type</b>, and the type decides which report it appears on and whether a debit increases or decreases it.</p>
+<figure><img src="img/07-chart-of-accounts.png" alt="Chart of accounts"><figcaption>Accounts are grouped into Assets, Liabilities, Equity, Income and Expenses.</figcaption></figure>
+<table><tr><th>Group</th><th>Examples</th><th>Increases with</th><th>Report</th></tr>
+<tr><td>Assets</td><td>Bank, Accounts Receivable, Inventory, Equipment</td><td>Debit</td><td>Balance Sheet</td></tr>
+<tr><td>Liabilities</td><td>Accounts Payable, Credit card, GST Payable, Loans</td><td>Credit</td><td>Balance Sheet</td></tr>
+<tr><td>Equity</td><td>Owner's capital, Retained earnings</td><td>Credit</td><td>Balance Sheet</td></tr>
+<tr><td>Income</td><td>Service revenue, Sales</td><td>Credit</td><td>Profit and Loss</td></tr>
+<tr><td>Expenses</td><td>Rent, Wages, Cost of goods sold</td><td>Debit</td><td>Profit and Loss</td></tr>
+</table>
+<div class="box books"><h4>📗 The golden rule</h4><b>Assets = Liabilities + Equity.</b> Every transaction has equal debits and credits, so this equation always stays in balance. The Balance Sheet report checks it for you.</div>
+<ol class="steps">
+  <li>To add an account: <b>Chart of accounts → New account</b>.</li>
+  <li>Enter a number, a name and the account type. The hint tells you which report it appears on.</li>
+  <li>Optionally enter an <b>opening balance</b> — StudyQB records it against <i>Opening Balance Equity</i>.</li>
+</ol>
+<div class="box practice"><h4>✏️ Practice</h4>Add an expense account <b>6950 Training &amp; Education</b>. Then open its register (click its name) — it is empty until you use it.</div>
+
+<!-- 4 -->
+<h2 id="customers">4. Customers &amp; products</h2>
+<h3>Adding a customer</h3>
+<ol class="steps">
+  <li>Go to <b>Apps → Sales &amp; get paid → Customers</b> (or <b>＋ Create → Customer</b>).</li>
+  <li>Click <b>New customer</b>, enter the display name, email, phone and address.</li>
+  <li>Choose the <b>payment terms</b> (for example Net 30 = due 30 days after the invoice date). Click <b>Save</b>.</li>
+</ol>
+<figure><img src="img/09-new-customer.png" alt="New customer"><figcaption>Adding a customer.</figcaption></figure>
+<figure><img src="img/08-customers.png" alt="Customer list"><figcaption>The customer list shows what each customer owes. Click a name to see all their transactions.</figcaption></figure>
+<div class="box tip"><h4>💡 Tip</h4>Inside any form you can choose <b>＋ Add new…</b> in the customer box to create a customer without leaving the form.</div>
+<h3>Products and services</h3>
+<p>Products and services fill in the description, price and income account automatically, so invoices are quicker and consistent.</p>
+<table><tr><th>Type</th><th>Use for</th><th>Tracks quantity?</th></tr>
+<tr><td>Service</td><td>Hours of work, consulting, maintenance</td><td>No</td></tr>
+<tr><td>Non-inventory</td><td>Items you buy and resell without counting stock</td><td>No</td></tr>
+<tr><td>Inventory</td><td>Goods you stock and count</td><td>Yes — <b>Qty on hand</b> goes down when sold and up when bought</td></tr>
+</table>
+<figure><img src="img/10-products.png" alt="Products and services"><figcaption>Products and services with quantity on hand.</figcaption></figure>
+
+<!-- 5 -->
+<h2 id="quotes">5. Quotes &amp; invoices</h2>
+<h3>Creating a quote</h3>
+<p>A quote (estimate) tells a customer what the work will cost. It does <b>not</b> change any account — nothing has been earned yet.</p>
+<ol class="steps">
+  <li><b>＋ Create → Quote</b>. Choose the customer.</li>
+  <li>On each line choose a <b>product/service</b>, then adjust the quantity and rate.</li>
+  <li>Choose whether amounts are <b>exclusive</b> or <b>inclusive</b> of GST, or out of scope.</li>
+  <li>Click <b>Save and close</b>. Use <b>Print or preview</b> to produce a PDF for the customer.</li>
+</ol>
+<figure><img src="img/11-quote.png" alt="Quote"><figcaption>A quote for design work and plants.</figcaption></figure>
+<p>When the customer accepts, open <b>Sales → Quotes</b> and click <b>Create invoice</b>. The quote's lines are copied and the quote is marked <i>Converted</i>.</p>
+<h3>Creating an invoice</h3>
+<ol class="steps">
+  <li><b>＋ Create → Invoice</b> and choose the customer. Their email and terms fill in automatically.</li>
+  <li>Check the <b>invoice date</b>; the <b>due date</b> follows from the terms.</li>
+  <li>Add lines for each product or service. The total and GST are calculated for you.</li>
+  <li>Open <b>Behind the scenes</b> to see the journal entry, then click <b>Save and close</b>.</li>
+</ol>
+<figure><img src="img/12-invoice.png" alt="Invoice"><figcaption>An invoice with a service and an inventory item.</figcaption></figure>
+<figure><img src="img/13-invoice-behind-scenes.png" alt="Behind the scenes"><figcaption>"Behind the scenes" shows the exact debits and credits.</figcaption></figure>
+<div class="box books"><h4>📗 In the books</h4>
+<table><tr><th>Account</th><th class="n">Debit</th><th class="n">Credit</th><th>Why</th></tr>
+<tr><td>Accounts Receivable</td><td class="n">770</td><td></td><td>The customer now owes us</td></tr>
+<tr><td>Service revenue / Product sales</td><td></td><td class="n">700</td><td>We earned income</td></tr>
+<tr><td>GST Payable</td><td></td><td class="n">70</td><td>Tax collected belongs to the government</td></tr>
+<tr><td>Cost of Goods Sold</td><td class="n">90</td><td></td><td>The cost of the goods we handed over…</td></tr>
+<tr><td>Inventory Asset</td><td></td><td class="n">90</td><td>…leaves our stock</td></tr></table>
+Income is recorded when it is <b>earned</b> (accrual accounting), not when cash arrives.</div>
+<div class="box practice"><h4>✏️ Practice</h4>Invoice <b>Riverside Dental</b> for 6 hours of garden maintenance and 5 bags of mulch. Check that Qty on hand for mulch drops by 5.</div>
+
+<!-- 6 -->
+<h2 id="payments">6. Receiving payments &amp; bank deposits</h2>
+<ol class="steps">
+  <li><b>＋ Create → Receive payment</b> (or click <b>Receive payment</b> next to an invoice).</li>
+  <li>Choose the customer — their open invoices are listed.</li>
+  <li>Type the <b>amount received</b>. StudyQB applies it to the oldest invoices first; you can tick or change amounts yourself.</li>
+  <li><b>Deposit to</b>: leave <b>Undeposited Funds</b> if you will bank several payments together, or choose the bank account directly.</li>
+  <li>Click <b>Save and close</b>. The invoice becomes <i>Paid</i> or <i>Partially paid</i>.</li>
+</ol>
+<figure><img src="img/14-receive-payment.png" alt="Receive payment"><figcaption>Applying a payment to an invoice.</figcaption></figure>
+<div class="box books"><h4>📗 In the books</h4>Payment: <b>Dr Undeposited Funds, Cr Accounts Receivable</b>. Deposit: <b>Dr Bank, Cr Undeposited Funds</b>. Using Undeposited Funds lets one bank deposit hold several cheques — exactly like a real deposit slip, so the total matches your bank statement.</div>
+<h3>Making a bank deposit</h3>
+<ol class="steps">
+  <li><b>＋ Create → Bank deposit</b>. Choose the bank account.</li>
+  <li>Tick the payments you are taking to the bank. Add other money received (for example interest) in the lower table.</li>
+  <li>Click <b>Save and close</b>.</li>
+</ol>
+<figure><img src="img/15-bank-deposit.png" alt="Bank deposit"><figcaption>Choosing payments to include in a deposit.</figcaption></figure>
+<figure><img src="img/16-invoices-list.png" alt="Invoices"><figcaption>The invoice list shows each invoice's status and balance. Filter by status, for example <i>Overdue</i>.</figcaption></figure>
+
+<!-- 7 -->
+<h2 id="otherSales">7. Sales receipts, credit notes &amp; statements</h2>
+<table><tr><th>Situation</th><th>Use</th><th>In the books</th></tr>
+<tr><td>Customer pays at the time of sale</td><td><b>Sales receipt</b></td><td>Dr Bank (or Undeposited Funds), Cr Income, Cr GST — no receivable</td></tr>
+<tr><td>Goods returned or a discount given after invoicing</td><td><b>Credit note</b></td><td>Dr Income, Dr GST, Cr Accounts Receivable</td></tr>
+<tr><td>Show a customer everything they owe</td><td><b>Customer statement</b></td><td>No entry — it is a printed summary</td></tr>
+</table>
+<p>To use a credit note, open <b>Receive payment</b> for that customer and tick the credit in the <b>Credits</b> section — it reduces what they need to pay.</p>
+
+<!-- 8 -->
+<h2 id="expenses">8. Expenses &amp; cheques</h2>
+<p>Use an <b>expense</b> when you pay immediately by card, cash, bank transfer or direct debit. Use a <b>cheque</b> when you pay by cheque.</p>
+<ol class="steps">
+  <li><b>＋ Create → Expense</b>. Choose the <b>payee</b> (optional) and the <b>payment account</b> (bank or credit card).</li>
+  <li>In <b>Category details</b> choose the expense account, for example <i>Motor Vehicle Expenses</i>, and the amount.</li>
+  <li>Receipts usually include GST, so <b>Amounts are</b> defaults to <i>Inclusive of GST</i>.</li>
+  <li>Click <b>Save and close</b>.</li>
+</ol>
+<figure><img src="img/17-expense.png" alt="Expense"><figcaption>A fuel expense paid by card.</figcaption></figure>
+<div class="box books"><h4>📗 In the books</h4>For an $88 receipt including 10% GST: <b>Dr Motor Vehicle Expenses 80, Dr GST Payable 8, Cr Bank 88</b>. The GST you pay on purchases is claimed back, so it reduces what you owe the tax office.</div>
+
+<!-- 9 -->
+<h2 id="bills">9. Bills &amp; paying bills</h2>
+<p>A <b>bill</b> records a supplier invoice you will pay later.</p>
+<ol class="steps">
+  <li><b>＋ Create → Bill</b>. Choose the supplier — terms and due date fill in.</li>
+  <li>Enter the supplier's bill number, then the category and amount.</li>
+  <li><b>Save and close</b>. The bill appears under <b>Bills</b> as <i>Open</i>.</li>
+</ol>
+<figure><img src="img/18-bill.png" alt="Bill"><figcaption>Entering an electricity bill.</figcaption></figure>
+<h3>Paying bills</h3>
+<ol class="steps">
+  <li><b>＋ Create → Pay bills</b>.</li>
+  <li>Choose the payment account and date. Tick the bills to pay (you can pay part of a bill).</li>
+  <li>Click <b>Save and close</b> — one bill payment is created per supplier.</li>
+</ol>
+<figure><img src="img/19-pay-bills.png" alt="Pay bills"><figcaption>Paying open bills.</figcaption></figure>
+<div class="box books"><h4>📗 In the books</h4>Bill: <b>Dr Expense, Dr GST, Cr Accounts Payable</b>. Payment: <b>Dr Accounts Payable, Cr Bank</b>. The expense belongs to the month of the bill, even if you pay next month.</div>
+
+<!-- 10 -->
+<h2 id="purchasing">10. Purchase orders &amp; item receipts</h2>
+<p>For stock, businesses often order first, receive the goods, and get the bill later.</p>
+<table><tr><th>Step</th><th>Transaction</th><th>Affects the books?</th></tr>
+<tr><td>1. Order goods</td><td><b>Purchase order</b></td><td>No — it is only a request to the supplier</td></tr>
+<tr><td>2. Goods arrive</td><td><b>Item receipt</b></td><td>Yes: Dr Inventory, Cr Accounts Payable; Qty on hand increases</td></tr>
+<tr><td>3. Bill arrives</td><td><b>Bill</b> (from the item receipt)</td><td>The bill replaces the receipt's entry and adds GST</td></tr>
+</table>
+<figure><img src="img/20-purchase-orders.png" alt="Purchase orders"><figcaption>Purchase orders list.</figcaption></figure>
+<ol class="steps">
+  <li><b>＋ Create → Item receipt</b> and choose the supplier.</li>
+  <li>The <b>Suggested transactions</b> panel lists the supplier's open purchase orders. Click <b>Add</b> to copy the items.</li>
+  <li>Adjust the <b>Qty received</b> if only part of the order arrived. <b>Save and close</b> — the purchase order closes.</li>
+  <li>When the bill arrives, create a <b>Bill</b> for the supplier and <b>Add</b> the item receipt from Suggested transactions.</li>
+</ol>
+<figure><img src="img/21-item-receipt-suggestions.png" alt="Item receipt"><figcaption>Item receipt with the Suggested transactions panel.</figcaption></figure>
+<figure><img src="img/22-item-receipt-added.png" alt="Item receipt with lines"><figcaption>Items copied from the purchase order.</figcaption></figure>
+
+<!-- 11 -->
+<h2 id="banking">11. Bank transactions &amp; rules</h2>
+<p>In real businesses, bank lines arrive automatically. In StudyQB you load the <b>practice statement</b> or <b>upload a CSV</b> file, then review each line.</p>
+<figure><img src="img/23-banking.png" alt="Banking"><figcaption>Bank transactions waiting for review.</figcaption></figure>
+<ol class="steps">
+  <li>Go to <b>Apps → Accounting → Bank transactions</b> and choose the account card at the top.</li>
+  <li>For each line in <b>For review</b>:
+    <br>• <b>Match</b> (green) — StudyQB found a transaction you already recorded with the same amount and a nearby date. Accept it so it is not recorded twice.
+    <br>• <b>Add</b> — choose the payee and category, then Add to create a new expense or deposit.
+    <br>• <b>✕ Exclude</b> — for duplicates or personal items that do not belong in the business.</li>
+  <li>Money in that equals an open invoice shows <b>Receive payment for Invoice…</b> — accepting it records the payment.</li>
+  <li>Use <b>Accept selected</b> to process many lines at once. <b>Undo</b> in the Categorised tab reverses a mistake.</li>
+</ol>
+<h3>Bank rules</h3>
+<p>Rules recognise repeating bank lines by their description and fill in the payee and category — or add them automatically.</p>
+<figure><img src="img/24-bank-rule.png" alt="Bank rule"><figcaption>A rule for office supply purchases.</figcaption></figure>
+<h3>Uploading a bank statement</h3>
+<p>Click <b>Upload transactions</b>, choose the account and a CSV file with <i>Date, Description, Amount</i> (money out negative) or <i>Date, Description, Debit, Credit</i>.</p>
+<figure><img src="img/25-upload-csv.png" alt="Upload CSV"><figcaption>Uploading a CSV statement.</figcaption></figure>
+<div class="box practice"><h4>✏️ Practice</h4>Match the rent and payroll lines, add the bank fee (category <i>Bank Fees</i>) and the fuel purchase (category <i>Motor Vehicle Expenses</i>), and create a rule for "OFFICEWORLD".</div>
+
+<!-- 12 -->
+<h2 id="reconcile">12. Reconciling a bank account</h2>
+<p>Reconciling proves that your records agree with the bank statement. Do it every month for every bank and credit card account.</p>
+<ol class="steps">
+  <li><b>⚙ → Reconcile</b> (or <b>Accounting → Reconcile</b>). Choose the account.</li>
+  <li>Enter the statement's <b>ending balance</b> and <b>ending date</b>. Click <b>Start reconciling</b>.</li>
+  <li>Tick each transaction that appears on the statement. Watch the <b>Difference</b>.</li>
+  <li>When the difference is <b>0.00</b>, click <b>Finish now</b>. Ticked items get an <b>R</b> (reconciled) in the register.</li>
+</ol>
+<figure><img src="img/26-reconcile-start.png" alt="Start reconciling"><figcaption>Entering statement details.</figcaption></figure>
+<figure><img src="img/27-reconcile.png" alt="Reconciling"><figcaption>Ticking cleared transactions until the difference is zero.</figcaption></figure>
+<div class="box tip"><h4>💡 Finding a difference</h4>Look for: a transaction missing from StudyQB (add it), one recorded twice, a typo in an amount, or an item dated after the statement. Divide the difference by 9 — if it divides evenly, two digits may be swapped. Use <b>Save for later</b> if you need to stop.</div>
+
+<!-- 13 -->
+<h2 id="payroll">13. Payroll</h2>
+<p>StudyQB uses a simplified payroll for learning: gross pay = hours × rate; tax is withheld from the employee; employer super/retirement is added on top.</p>
+<figure><img src="img/28-employees.png" alt="Employees"><figcaption>Employees with their pay rates.</figcaption></figure>
+<ol class="steps">
+  <li>Add employees: <b>Payroll → Employees → New employee</b> (rate, standard hours, tax %, super %).</li>
+  <li><b>＋ Create → Run payroll</b>. Choose the pay date and bank account.</li>
+  <li>Tick who is paid and adjust hours. Check gross, tax, net and super. <b>Save and close</b>.</li>
+</ol>
+<figure><img src="img/29-pay-run.png" alt="Pay run"><figcaption>A pay run for two employees.</figcaption></figure>
+<div class="box books"><h4>📗 In the books</h4><b>Dr Wages (gross), Dr Super expense; Cr Bank (net pay), Cr PAYG Withholding Payable (tax), Cr Super Payable.</b> Later, paying the tax office and the super fund clears those liabilities: record an expense with the liability account as the category.</div>
+
+<!-- 14 -->
+<h2 id="gst">14. GST / sales tax</h2>
+<p>The <b>GST centre</b> works out the tax return for any period.</p>
+<figure><img src="img/30-gst-centre.png" alt="GST centre"><figcaption>Tax collected on sales minus tax paid on purchases.</figcaption></figure>
+<ol class="steps">
+  <li>Open <b>Apps → GST / Tax → Tax centre</b> and choose the period (for example <i>This quarter</i>).</li>
+  <li>Check sales, GST collected, purchases and GST paid. The bottom line is what you owe or get back.</li>
+  <li>Click <b>Record GST payment</b> (or refund) after paying the tax office.</li>
+</ol>
+<div class="box books"><h4>📗 In the books</h4>Paying: <b>Dr GST Payable, Cr Bank</b>. Refund: <b>Dr Bank, Cr GST Payable</b>. The tax name and rate can be changed in Settings → Advanced (for example 18% GST or 20% VAT).</div>
+
+<!-- 15 -->
+<h2 id="journal">15. Journal entries &amp; recurring transactions</h2>
+<p>Use a <b>journal entry</b> for adjustments that are not invoices, bills or payments: depreciation, accruals, prepayments, corrections and opening balances.</p>
+<ol class="steps">
+  <li><b>＋ Create → Journal entry</b>.</li>
+  <li>On each line choose an account and enter a <b>debit</b> or a <b>credit</b> (not both).</li>
+  <li>Total debits must equal total credits — StudyQB will not save an unbalanced entry.</li>
+</ol>
+<figure><img src="img/31-journal-entry.png" alt="Journal entry"><figcaption>Monthly depreciation: Dr Depreciation Expense, Cr Accumulated Depreciation.</figcaption></figure>
+<h3>Recurring transactions</h3>
+<p>For things that repeat — rent, subscriptions, monthly invoices — open the transaction and click <b>Make recurring</b>. Choose <b>Scheduled</b> (created automatically) or <b>Reminder</b> (appears in your to-do list), and the interval.</p>
+<figure><img src="img/32-recurring.png" alt="Recurring"><figcaption>Recurring templates.</figcaption></figure>
+
+<!-- 16 -->
+<h2 id="reports">16. Reports</h2>
+<figure><img src="img/33-reports.png" alt="Reports"><figcaption>The reports centre.</figcaption></figure>
+<table><tr><th>Report</th><th>Answers the question</th></tr>
+<tr><td>Profit and Loss</td><td>Did the business make money in this period?</td></tr>
+<tr><td>Balance Sheet</td><td>What does it own and owe on this date?</td></tr>
+<tr><td>Statement of Cash Flows</td><td>Where did the cash come from and go?</td></tr>
+<tr><td>A/R and A/P Ageing</td><td>Who owes us, who do we owe, and how late is it?</td></tr>
+<tr><td>Trial Balance</td><td>Do total debits equal total credits?</td></tr>
+<tr><td>General Ledger / Journal</td><td>Every entry, account by account or transaction by transaction.</td></tr>
+<tr><td>GST, Payroll, Inventory valuation</td><td>Detail for tax, staff costs and stock.</td></tr>
+</table>
+<ol class="steps"><li>Click a report, choose the <b>report period</b> or dates.</li><li>Click any line to drill into the account or transaction.</li><li><b>Export CSV</b> for Excel, or <b>Print</b> / save as PDF.</li></ol>
+<figure><img src="img/34-profit-and-loss.png" alt="Profit and Loss"><figcaption>Profit and Loss.</figcaption></figure>
+<figure><img src="img/35-balance-sheet.png" alt="Balance Sheet"><figcaption>Balance Sheet with the A = L + E check at the bottom.</figcaption></figure>
+<figure><img src="img/36-trial-balance.png" alt="Trial balance"><figcaption>Trial Balance — debits equal credits.</figcaption></figure>
+<figure><img src="img/37-ar-ageing.png" alt="A/R ageing"><figcaption>A/R Ageing Summary — overdue amounts by age.</figcaption></figure>
+
+<!-- 17 -->
+<h2 id="practice">17. Practice projects</h2>
+<p>The <b>Learn</b> page inside StudyQB has lessons and exercises. These three projects take you through a complete cycle. Reset the company first (<b>⚙ → Reset this company</b>) if you want a clean start.</p>
+<figure><img src="img/38-learn.png" alt="Learn page"><figcaption>The Learn page.</figcaption></figure>
+<h3>Project A — A month of sales</h3>
+<ol class="steps">
+  <li>Create a new customer, <b>Lakeside Hotel</b>, Net 14.</li>
+  <li>Send them a quote for 20 hours of garden maintenance and 15 native shrubs. Convert it to an invoice.</li>
+  <li>Receive half the payment into Undeposited Funds; deposit it. Receive the rest directly into the bank.</li>
+  <li>Give Lakeside a $50 credit note for a damaged shrub and apply it.</li>
+  <li>Run the Customer Balance Summary — Lakeside should owe $0.</li>
+</ol>
+<h3>Project B — Buying and paying</h3>
+<ol class="steps">
+  <li>Raise a purchase order for 100 bags of mulch. Receive 60 with an item receipt.</li>
+  <li>Turn the item receipt into a bill; pay it in full.</li>
+  <li>Record a $66 fuel expense (incl. GST) on the credit card and a $1,500 rent bill.</li>
+  <li>Check Qty on hand for mulch and the A/P Ageing report.</li>
+</ol>
+<h3>Project C — Close the month</h3>
+<ol class="steps">
+  <li>Review all bank lines; create two bank rules.</li>
+  <li>Run payroll for both employees.</li>
+  <li>Post $300 depreciation.</li>
+  <li>Reconcile the cheque account to the statement balance shown in Banking.</li>
+  <li>Run the GST report and record the payment. Then print the P&amp;L and Balance Sheet.</li>
+</ol>
+
+<!-- 18 -->
+<h2 id="monthend">18. Month-end checklist</h2>
+<table><tr><th>✓</th><th>Task</th><th>Where</th></tr>
+<tr><td>☐</td><td>Review and categorise all bank and card lines</td><td>Bank transactions</td></tr>
+<tr><td>☐</td><td>Deposit all payments sitting in Undeposited Funds</td><td>＋ Create → Bank deposit</td></tr>
+<tr><td>☐</td><td>Enter all supplier bills for the month</td><td>Bills</td></tr>
+<tr><td>☐</td><td>Run payroll and record liabilities</td><td>Payroll</td></tr>
+<tr><td>☐</td><td>Post adjustments: depreciation, accruals, prepayments</td><td>Journal entry</td></tr>
+<tr><td>☐</td><td>Reconcile every bank and credit card account</td><td>Reconcile</td></tr>
+<tr><td>☐</td><td>Follow up overdue invoices</td><td>A/R Ageing</td></tr>
+<tr><td>☐</td><td>Check GST for the period</td><td>Tax centre</td></tr>
+<tr><td>☐</td><td>Review Trial Balance, P&amp;L and Balance Sheet</td><td>Reports</td></tr>
+<tr><td>☐</td><td>Set the closing date to lock the month</td><td>Settings → Advanced</td></tr>
+</table>
+
+<!-- 19 -->
+<h2 id="plans">19. Your plan &amp; access</h2>
+<ul>
+  <li>Your <b>account menu</b> (the round initial, top right) shows your plan, when access ends, and how many practice companies you are using.</li>
+  <li>Your plan sets how many <b>practice companies</b> you can create (⚙ → Create practice company).</li>
+  <li>When your access has ended — or within 7 days of ending — StudyQB shows the available plans. Choose one, pay as described, add your payment reference and click <b>Send request</b>. Access starts when the administrator confirms the payment.</li>
+  <li>If you study through an institute, your access comes from the institute — contact them to renew.</li>
+  <li>Your practice data is saved <b>on your own computer</b>. To move it, use <b>⚙ → Back up company</b> and <b>Restore company</b> on the other device.</li>
+</ul>
+<figure><img src="img/41-choose-plan.png" alt="Choose a plan"><figcaption>Choosing a plan when access has ended.</figcaption></figure>
+<figure><img src="img/39-customise.png" alt="Customise"><figcaption>Customise: theme, pinned apps and dashboard widgets.</figcaption></figure>
+
+<!-- 20 -->
+<h2 id="admin">20. Admin panel (administrators)</h2>
+<p>Open <b>studyqb.vercel.app/admin</b> and sign in with the admin account.</p>
+<figure><img src="img/42-admin-overview.png" alt="Admin overview"><figcaption>Overview: students, active access, expiring soon, revenue and pending requests.</figcaption></figure>
+<h3>Users &amp; access</h3>
+<ol class="steps">
+  <li><b>Add user</b>: name, email, role (student, instructor or institute manager), batch and plan. Leave the password blank to generate one.</li>
+  <li>Copy the sign-in details shown once and share them privately with the student.</li>
+  <li>Use <b>Edit</b> to change access dates, suspend, reset a password or override the company limit; use <b>Import CSV</b> to add a whole batch.</li>
+  <li>Tick several users and use <b>Bulk action</b> to extend access, change plans, suspend or delete.</li>
+</ol>
+<figure><img src="img/43-admin-users.png" alt="Users"><figcaption>Users &amp; access.</figcaption></figure>
+<figure><img src="img/44-admin-add-user.png" alt="Add user"><figcaption>Adding a student.</figcaption></figure>
+<h3>Plan requests</h3>
+<p>When a student chooses a plan, it appears here. Confirm you received the payment, then click <b>Approve</b> — the payment is recorded and access is given. <b>Reject</b> if no payment arrived.</p>
+<figure><img src="img/46-admin-requests.png" alt="Plan requests"><figcaption>A request waiting for approval.</figcaption></figure>
+<h3>Plans &amp; pricing</h3>
+<p>Separate tabs for <b>Student plans</b> and <b>Institute plans</b>: duration, practice companies, seats (institutes) and price. Prices are never public — students only see them when they need to choose a plan. Turn a plan off to hide it.</p>
+<figure><img src="img/47-admin-plans.png" alt="Plans"><figcaption>Plans &amp; pricing.</figcaption></figure>
+<h3>Payments &amp; settings</h3>
+<figure><img src="img/48-admin-payments.png" alt="Payments"><figcaption>Every payment recorded, exportable to CSV.</figcaption></figure>
+<figure><img src="img/49-admin-settings.png" alt="Settings"><figcaption>Organisation name, currency, support contact, payment instructions and self sign-up.</figcaption></figure>
+
+<!-- 21 -->
+<h2 id="institutes">21. Institutes</h2>
+<ol class="steps">
+  <li>Create an <b>institute plan</b> under Plans &amp; pricing → Institute plans (duration, seats, companies per student, price).</li>
+  <li><b>Institutes → Add institute</b>: name, contact, plan and an optional <b>manager login</b>.</li>
+  <li>Share the manager's sign-in details. The manager opens <b>/admin</b> and sees the <b>Institute panel</b>, where they add and manage only their own students, up to the number of seats.</li>
+  <li>Institute students get access while the institute's plan is active. When it ends, the manager chooses a renewal plan in StudyQB and you approve it under Plan requests.</li>
+</ol>
+<figure><img src="img/45-admin-institutes.png" alt="Institutes"><figcaption>Institutes with plan, seats used and access dates.</figcaption></figure>
+
+<!-- 22 -->
+<h2 id="glossary">22. Glossary</h2>
+<table>
+<tr><td class="k">Accrual basis</td><td>Income and expenses are recorded when earned or incurred, not when cash moves.</td></tr>
+<tr><td class="k">Accounts Receivable (A/R)</td><td>Money customers owe the business.</td></tr>
+<tr><td class="k">Accounts Payable (A/P)</td><td>Money the business owes suppliers.</td></tr>
+<tr><td class="k">Ageing</td><td>Grouping unpaid amounts by how many days they are overdue.</td></tr>
+<tr><td class="k">Chart of accounts</td><td>The list of all accounts used to record transactions.</td></tr>
+<tr><td class="k">Closing date</td><td>A date before which transactions cannot be changed.</td></tr>
+<tr><td class="k">Cost of goods sold (COGS)</td><td>What the goods you sold cost you to buy.</td></tr>
+<tr><td class="k">Credit note</td><td>A document reducing what a customer owes.</td></tr>
+<tr><td class="k">Debit / Credit</td><td>The two sides of every entry. They must always be equal.</td></tr>
+<tr><td class="k">Depreciation</td><td>Spreading the cost of equipment over its useful life.</td></tr>
+<tr><td class="k">GST / VAT</td><td>Tax added to sales and paid on purchases; the difference is paid to the government.</td></tr>
+<tr><td class="k">Journal entry</td><td>A manual record of debits and credits.</td></tr>
+<tr><td class="k">Reconciliation</td><td>Checking your records against the bank statement.</td></tr>
+<tr><td class="k">Retained earnings</td><td>Profits from earlier years kept in the business.</td></tr>
+<tr><td class="k">Trial balance</td><td>A list of every account balance, used to prove debits equal credits.</td></tr>
+<tr><td class="k">Undeposited Funds</td><td>A holding account for payments received but not yet banked.</td></tr>
+</table>
+<p class="lead" style="margin-top:40px">Happy learning! Practise a little every day — accounting becomes second nature once you see the debits and credits behind every click.</p>
+<p style="font-size:12px;color:var(--muted)">StudyQB is an independent educational tool. Screenshots show the practice company "Sunrise Landscaping" and example data.</p>
+</main>
+</div>
+</body>
+</html>

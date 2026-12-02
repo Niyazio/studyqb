@@ -73,7 +73,7 @@ function navItems() {
 async function shell() {
   $('#root').innerHTML = `<header class="topbar"><a class="brand" href="../" title="Open StudyQB"><img class="logo-light" src="../assets/logo.svg"><img class="logo-dark" src="../assets/logo-dark.svg"></a>
     <div style="font-weight:700;font-size:15px">${isMgr() ? 'Institute panel' : 'Admin panel'}</div>
-    <div class="top-actions" style="margin-left:auto"><a class="btn sm" href="../">Open app</a><button class="icon-btn" id="thm" title="Light / dark">◐</button><span class="small muted" style="margin:0 8px">${esc(ME.name)} · ${ROLE_LABEL[ME.role]}</span><button class="btn sm" id="logout">Sign out</button></div></header>
+    <div class="top-actions" style="margin-left:auto"><a class="btn sm" href="../guide/#admin" target="_blank">Guide</a><a class="btn sm" href="../">Open app</a><button class="icon-btn" id="thm" title="Light / dark">🌓</button><span class="small muted" style="margin:0 8px">${esc(ME.name)} · ${ROLE_LABEL[ME.role]}</span><button class="btn sm" id="logout">Sign out</button></div></header>
     <nav class="adm-nav">${navItems().map(([k, ic, n]) => `<a data-nav="${k}">${ic} <span>${n}</span>${k === 'requests' ? ' <span class="count" id="reqCount" style="background:var(--bad);color:#fff;border-radius:10px;padding:0 7px;font-size:11px;margin-left:auto"></span>' : ''}</a>`).join('')}</nav><main class="adm-main"><section class="view" id="view"></section></main>`;
   $$('[data-nav]').forEach(a => a.onclick = () => go(a.dataset.nav));
   $('#logout').onclick = async () => { try { await api('/api/logout', 'POST'); } catch { } TOKEN = ''; localStorage.removeItem('studyqb.admin.token'); location.reload(); };

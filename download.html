@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Download StudyQB for Windows and Mac</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<script>document.documentElement.dataset.theme = localStorage.getItem('studyqb.theme') || 'light';</script>
+<link rel="stylesheet" href="styles.css">
+<style>
+  body{display:block}
+  .dl-top{display:flex;align-items:center;gap:14px;padding:12px 24px;background:var(--panel);border-bottom:1px solid var(--line)}
+  .dl-top img{height:32px}.dl-top .sp{flex:1}
+  .dl-wrap{max-width:1040px;margin:0 auto;padding:36px 20px 70px}
+  .hero{text-align:center;margin-bottom:30px}
+  .hero h1{font-size:34px;margin:0 0 8px}.hero p{color:var(--muted);font-size:17px;margin:0}
+  .os{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+  .os .card{display:flex;flex-direction:column;gap:10px;padding:26px}
+  .os .card.rec{border:2px solid var(--brand)}
+  .os .ic{font-size:42px;line-height:1}
+  .os h2{margin:0;font-size:22px}
+  .os .btn{text-align:center;text-decoration:none!important;padding:11px 18px;font-size:15px}
+  .os ol{margin:6px 0 0;padding-left:20px;color:var(--ink-2);font-size:14px}
+  .tag{display:inline-block;background:var(--brand-soft);color:var(--brand-ink);border-radius:12px;padding:2px 10px;font-size:12px;font-weight:700}
+  .more{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:22px}
+  .more .card a.btn{text-decoration:none!important}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-top:12px}
+  details summary{cursor:pointer;font-weight:700}
+</style>
+</head>
+<body>
+<header class="dl-top"><a href="./"><img class="logo-light" src="assets/logo.svg" alt="StudyQB"><img class="logo-dark" src="assets/logo-dark.svg" alt="StudyQB"></a><b>Downloads</b><span class="sp"></span>
+  <a class="btn" href="guide/">User guide</a><a class="btn primary" href="./">Open in browser</a></header>
+<div class="dl-wrap">
+  <div class="hero"><h1>Download StudyQB</h1><p>The full StudyQB app for your computer. Sign in with the same account you use in the browser.</p>
+    <p id="detected" style="margin-top:10px"></p></div>
+
+  <div class="os">
+    <div class="card" id="win"><div class="ic">🪟</div><h2>Windows</h2><span class="muted">Windows 10 or 11 · 64-bit</span>
+      <a class="btn primary" href="https://github.com/Niyazio/studyqb/releases/latest/download/StudyQB-Windows-Setup.exe">⬇ Download installer (.exe)</a>
+      <a class="btn" href="https://github.com/Niyazio/studyqb/releases/latest/download/StudyQB-Windows-Portable.exe">Portable version — no install needed</a>
+      <ol><li>Open the downloaded <b>StudyQB-Windows-Setup.exe</b>.</li><li>If Windows shows "Windows protected your PC", click <b>More info → Run anyway</b>.</li><li>Follow the installer, then open <b>StudyQB</b> from the Start menu or desktop.</li><li>Sign in with your StudyQB email and password.</li></ol></div>
+    <div class="card" id="mac"><div class="ic">🍎</div><h2>Mac</h2><span class="muted">macOS 11 or newer · Apple Silicon and Intel</span>
+      <a class="btn primary" href="https://github.com/Niyazio/studyqb/releases/latest/download/StudyQB-Mac.dmg">⬇ Download for Mac (.dmg)</a>
+      <a class="btn" href="https://github.com/Niyazio/studyqb/releases/latest/download/StudyQB-Mac.zip">Download as .zip</a>
+      <ol><li>Open <b>StudyQB-Mac.dmg</b> and drag <b>StudyQB</b> into <b>Applications</b>.</li><li>The first time, <b>right-click</b> StudyQB in Applications and choose <b>Open</b>, then <b>Open</b> again (or System Settings → Privacy &amp; Security → <b>Open Anyway</b>).</li><li>Sign in with your StudyQB email and password.</li></ol></div>
+  </div>
+
+  <div class="more">
+    <div class="card"><h2 style="margin:0 0 6px">🌐 Use in your browser</h2><p class="muted small">No download needed — works in Chrome, Edge, Safari and Firefox, on any computer.</p><a class="btn" href="./">Open StudyQB</a></div>
+    <div class="card"><h2 style="margin:0 0 6px">📘 User guide</h2><p class="muted small">Step-by-step lessons with screenshots, journal entries and practice projects.</p><a class="btn" href="guide/">Read online</a></div>
+    <div class="card"><h2 style="margin:0 0 6px">📄 PDF manual</h2><p class="muted small">The complete guide as a printable PDF to keep or share with your class.</p><a class="btn primary" href="guide/StudyQB-User-Guide.pdf" download>⬇ Download PDF</a></div>
+  </div>
+
+  <h2 style="margin-top:34px">Questions</h2>
+  <details><summary>Why does my computer warn me when I open the app?</summary><p>Windows and macOS show a warning for apps that are not yet signed with a paid developer certificate. StudyQB is safe to open; follow the steps above ("Run anyway" on Windows, right-click → Open on Mac). You only need to do this once.</p></details>
+  <details><summary>Do I need internet?</summary><p>You need internet to sign in. After signing in, the app keeps working for up to 7 days without a connection, and your practice data is stored on your computer.</p></details>
+  <details><summary>Will my work from the browser appear in the desktop app?</summary><p>Practice data is stored on each device separately. To move a company, use <b>⚙ → Back up company</b> on one device and <b>⚙ → Restore company</b> on the other.</p></details>
+  <details><summary>Which file should I choose on Windows?</summary><p>Choose the <b>installer</b> for your own computer. Choose the <b>portable</b> version for a lab computer where you cannot install programs — just double-click it to run.</p></details>
+  <details><summary>Is this the newest version?</summary><p>These links always download the latest version. Past versions are listed on the <a href="https://github.com/Niyazio/studyqb/releases">releases page</a>.</p></details>
+</div>
+<script>
+  const ua = navigator.userAgent, isMac = /Mac/i.test(navigator.platform || ua) && !/iPhone|iPad/.test(ua), isWin = /Win/i.test(navigator.platform || ua);
+  const d = document.getElementById('detected');
+  if (isWin) { document.getElementById('win').classList.add('rec'); d.innerHTML = '<span class="tag">Recommended for your computer: Windows</span>'; }
+  else if (isMac) { document.getElementById('mac').classList.add('rec'); d.innerHTML = '<span class="tag">Recommended for your computer: Mac</span>'; }
+  else d.innerHTML = '<span class="tag">On a phone or tablet? Use StudyQB in your browser on a computer — it is designed for larger screens.</span>';
+</script>
+</body>
+</html>
