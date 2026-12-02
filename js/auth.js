@@ -1,11 +1,11 @@
 /* StudyQB sign-in & access control for the app (web and desktop).
-   Uses window.STUDYQB_CONFIG from config.js. Each signed-in user gets separate local data. */
+   Prices are private: plans are shown only to a signed-in user whose access has ended (or ends within 7 days). */
 (function () {
   const CFG = window.STUDYQB_CONFIG || {};
   const IS_DESKTOP = /Electron/i.test(navigator.userAgent);
   const BASE = (CFG.server || localStorage.getItem('studyqb.server') || (location.protocol.startsWith('http') ? location.origin : '')).replace(/\/+$/, '');
   const TK = 'studyqb.token', CACHE = 'studyqb.auth.cache', OFFLINE_DAYS = 7;
-  let token = localStorage.getItem(TK) || '', conf = {}, plans = [];
+  let token = localStorage.getItem(TK) || '', conf = {};
   window.STUDYQB_AUTH = { user: null, base: BASE };
 
   async function api(path, method = 'GET', body) {
@@ -17,6 +17,7 @@
   const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const curSym = c => ({ INR: '₹', USD: '$', AUD: 'A$', GBP: '£', EUR: '€', AED: 'AED ', SGD: 'S$', CAD: 'C$', NZD: 'NZ$' }[c] ?? (c ? c + ' ' : ''));
   const fmt = d => d ? new Date(d + 'T00:00:00').toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' }) : '';
+  const dur = d => !d ? 'Lifetime' : d % 30 === 0 ? (d === 30 ? '1 month' : d / 30 + ' months') : d + ' days';
 
   let started = false;
   function start(user) {
@@ -29,12 +30,12 @@
       $('#avatar').textContent = user.name.trim()[0].toUpperCase();
       $('#avatar').onclick = ev => { ev.stopPropagation(); accountMenu(); };
       if (user.mustChangePassword) setTimeout(() => changePassword(true), 400);
-      if (user.access?.until && user.access.daysLeft <= 7 && user.role === 'student') setTimeout(() => toast(`Your access ends on ${fmt(user.access.until)} (${user.access.daysLeft + 1} day(s) left)`), 1500);
+      if (user.access?.until && user.access.daysLeft <= 7 && ['student', 'manager'].includes(user.role)) setTimeout(() => toast(`Your access ends on ${fmt(user.access.until)}. Open your account menu to renew.`), 1500);
       setInterval(recheck, 30 * 60e3);
     }
   }
   async function recheck() {
-    try { const { user } = await api('/api/me'); localStorage.setItem(CACHE, JSON.stringify({ user, checked: Date.now() })); if (!user.access.ok) lockScreen(user); }
+    try { const { user } = await api('/api/me'); localStorage.setItem(CACHE, JSON.stringify({ user, checked: Date.now() })); window.STUDYQB_AUTH.user = user; if (!user.access.ok) lockScreen(user); }
     catch (err) { if (err.status === 401) { token = ''; localStorage.removeItem(TK); loginScreen('Your session ended. Please sign in again.'); } }
   }
 
@@ -43,27 +44,19 @@
     let el = document.getElementById('authScreen');
     if (!el) { el = document.createElement('div'); el.id = 'authScreen'; document.body.appendChild(el); }
     el.innerHTML = `<style>#authScreen{position:fixed;inset:0;z-index:300;background:var(--bg);overflow:auto;display:flex;flex-direction:column;align-items:center;padding:40px 16px}
-      #authScreen .ac{width:min(${wide ? 980 : 440}px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:32px;box-shadow:var(--shadow-lg)}
-      #authScreen .ac img{height:38px;margin-bottom:14px}#authScreen label{margin-top:12px}#authScreen .plans{display:flex;gap:14px;flex-wrap:wrap;margin-top:22px;width:min(980px,100%);justify-content:center}
-      #authScreen .pc{flex:1 1 220px;max-width:300px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}#authScreen .pc .pr{font-size:26px;font-weight:800;margin:4px 0}#authScreen .pc ul{padding-left:18px;margin:8px 0 0}</style>
-      <div class="ac"><img src="assets/logo.svg" class="logo-light" alt="StudyQB"><img src="assets/logo-dark.svg" class="logo-dark" alt="StudyQB">${inner}</div>${plansHtml()}`;
+      #authScreen .ac{width:min(${wide ? 900 : 440}px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:32px;box-shadow:var(--shadow-lg)}
+      #authScreen .ac img{height:38px;margin-bottom:14px}#authScreen label{margin-top:12px}
+      #authScreen .plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin:16px 0}
+      #authScreen .pc{border:1.5px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;background:var(--panel)}#authScreen .pc:hover{border-color:var(--brand)}#authScreen .pc.sel{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+      #authScreen .pc .pr{font-size:22px;font-weight:800;margin:4px 0}</style>
+      <div class="ac"><img src="assets/logo.svg" class="logo-light" alt="StudyQB"><img src="assets/logo-dark.svg" class="logo-dark" alt="StudyQB">${inner}</div>`;
     return el;
-  }
-  function plansHtml() {
-    if (!plans.length) return '';
-    const durs = [...new Set(plans.map(p => p.days))].sort((a, b) => (a || 1e9) - (b || 1e9)), cos = [...new Set(plans.map(p => p.companies))].sort((a, b) => (a || 1e9) - (b || 1e9));
-    const dl = d => !d ? 'Lifetime' : d % 30 === 0 ? (d / 30 === 1 ? '1 month' : d / 30 + ' months') : d + ' days', cl = c => !c ? 'Unlimited' : c + (c === 1 ? ' company' : ' companies');
-    const sym = curSym(plans[0].currency);
-    return `<h2 style="margin:30px 0 4px">Plans & pricing</h2><p class="muted small" style="margin:0 0 12px">Full access to every module. Price depends on how long you need it and how many practice companies you work with.</p>
-      <div class="tbl-wrap" style="width:min(760px,100%)"><table><tr><th>Practice companies</th>${durs.map(d => `<th class="num">${dl(d)}</th>`).join('')}</tr>
-      ${cos.map(c => `<tr><td><b>${cl(c)}</b></td>${durs.map(d => { const p = plans.find(x => x.days === d && x.companies === c); return `<td class="num">${p ? `<b>${p.price ? sym + (+p.price).toLocaleString('en-IN') : 'Free'}</b>` : '<span class="muted">—</span>'}</td>`; }).join('')}</tr>`).join('')}</table></div>
-      <p class="small muted" style="max-width:640px;text-align:center;margin-top:16px">${e(conf.paymentInfo || '')}${conf.supportEmail || conf.supportPhone ? `<br>Contact: ${e([conf.supportEmail, conf.supportPhone].filter(Boolean).join(' · '))}` : ''}</p>`;
   }
   function loginScreen(msg = '') {
     const el = screen(`<h2 style="margin:0 0 4px">Sign in to StudyQB</h2><div class="muted small">${e(conf.institute || '')}</div>
       <label>Email</label><input id="auEmail" type="email" autocomplete="username"><label>Password</label><input id="auPw" type="password" autocomplete="current-password">
       <div class="err" id="auErr" style="margin:10px 0;min-height:18px">${e(msg)}</div><button class="btn primary" style="width:100%" id="auGo">Sign in</button>
-      ${conf.selfSignup ? `<p class="small" style="text-align:center;margin-top:16px">New student? <a id="auReg">Create an account</a>${conf.trialDays ? ` — ${conf.trialDays}-day free trial` : ''}</p>` : '<p class="small muted" style="text-align:center;margin-top:16px">Your instructor gives you your sign-in details.</p>'}
+      ${conf.selfSignup ? '<p class="small" style="text-align:center;margin-top:16px">New student? <a id="auReg">Create an account</a></p>' : '<p class="small muted" style="text-align:center;margin-top:16px">Your instructor or institute gives you your sign-in details.</p>'}
       <p class="small muted" style="text-align:center">Forgot your password? Ask your instructor to reset it.</p>`);
     const go = async () => { try { const r = await api('/api/login', 'POST', { email: $('#auEmail', el).value, password: $('#auPw', el).value }); token = r.token; localStorage.setItem(TK, token); afterAuth(r.user); } catch (err) { $('#auErr', el).textContent = err.message; } };
     $('#auGo', el).onclick = go; $('#auPw', el).onkeydown = ev => ev.key === 'Enter' && go();
@@ -76,18 +69,42 @@
     $('#rgBack', el).onclick = () => loginScreen();
     $('#rgGo', el).onclick = async () => { try { const r = await api('/api/register', 'POST', { name: $('#rgName', el).value, email: $('#rgEmail', el).value, phone: $('#rgPhone', el).value, password: $('#rgPw', el).value }); token = r.token; localStorage.setItem(TK, token); afterAuth(r.user); } catch (err) { $('#rgErr', el).textContent = err.message; } };
   }
-  function lockScreen(user) {
-    const why = user.access.reason === 'suspended' ? 'Your account has been suspended. Please contact your institute.' : user.access.reason === 'expired' ? `Your access ended on <b>${fmt(user.access.until)}</b>. Renew a plan to continue — your practice data is kept safe on this device.` : 'Your account does not have an active plan yet.';
-    const el = screen(`<h2 style="margin:0 0 6px">Hi ${e(user.name.split(' ')[0])}, access needed</h2><p>${why}</p><p class="small muted">After you pay, your instructor activates your plan. Then click <b>Check again</b>.</p>
-      <div class="btn-group"><button class="btn primary" id="lkRe">Check again</button><button class="btn" id="lkOut">Sign out</button></div>`, false);
-    $('#lkRe', el).onclick = boot; $('#lkOut', el).onclick = signOut;
+  /** Plan chooser: shown when access has ended (lock screen) or from the account menu when it ends within 7 days. */
+  async function planChooser(user, locked) {
+    let data = { plans: [], requests: [] };
+    try { data = await api('/api/my/plans'); } catch { }
+    const a = user.access, isMgr = user.role === 'manager';
+    const why = a.reason === 'suspended' ? 'Your account has been suspended. Please contact the administrator.'
+      : /^institute-/.test(a.reason || '') && !isMgr ? `Your institute${user.instituteName ? ' (' + e(user.instituteName) + ')' : ''} does not have an active plan. Please contact your institute.`
+      : /expired/.test(a.reason || '') ? `${isMgr ? "Your institute's" : 'Your'} access ended on <b>${fmt(a.until)}</b>. Choose a plan to continue — your practice data is kept safe on this device.`
+      : !a.ok ? `${isMgr ? 'Your institute does' : 'You do'} not have an active plan yet. Choose one below to get started.`
+      : `${isMgr ? "Your institute's" : 'Your'} access ends on <b>${fmt(a.until)}</b>. You can renew now — the new period starts when the current one ends.`;
+    const pending = data.requests.find(r => r.status === 'pending'), last = data.requests[0];
+    const sym = curSym(data.currency);
+    const plans = data.plans.slice().sort((x, y) => (x.companies || 1e9) - (y.companies || 1e9) || (x.days || 1e9) - (y.days || 1e9));
+    const blocked = a.reason === 'suspended' || (/^institute-/.test(a.reason || '') && !isMgr);
+    const html = `<h2 style="margin:0 0 6px">Hi ${e(user.name.split(' ')[0])}${locked ? ', access needed' : ', renew your plan'}</h2><p>${why}</p>
+      ${pending ? `<div class="hint">⏳ Your request for <b>${e(pending.planName)}</b> was sent on ${fmt(pending.created.slice(0, 10))}. Access starts as soon as the administrator confirms your payment.</div>` : last?.status === 'rejected' ? `<div class="hint">Your last request was not approved${last.reason ? ': ' + e(last.reason) : ''}. You can choose again below.</div>` : ''}
+      ${plans.length ? `<h3 style="margin-top:18px">${pending ? 'Change your choice' : 'Choose a plan'}</h3><div class="plans">${plans.map(p => `<div class="pc" data-plan="${p.id}"><b>${e(p.name)}</b><div class="pr">${p.price ? sym + (+p.price).toLocaleString('en-IN') : 'Free'}</div><div class="small muted">${dur(p.days)} · ${p.companies ? p.companies + (p.companies === 1 ? ' company' : ' companies') : 'Unlimited companies'}${isMgr ? ` · ${p.seats || 'Unlimited'} student seats` : ''}</div>${p.desc ? `<div class="small" style="margin-top:6px">${e(p.desc)}</div>` : ''}</div>`).join('')}</div>
+        <div class="hint" style="white-space:pre-line"><b>How to pay</b>\n${e(data.paymentInfo || '')}${data.supportEmail || data.supportPhone ? '\nContact: ' + e([data.supportEmail, data.supportPhone].filter(Boolean).join(' · ')) : ''}</div>
+        <label>Payment reference (UPI / transaction ID) — optional</label><input id="rqRef" placeholder="Add it after you pay, so the admin can match it"><label>Message (optional)</label><input id="rqNote">
+        <div class="err" id="rqErr" style="margin:10px 0;min-height:18px"></div>` : blocked ? '' : '<p class="muted">No plans are available right now. Please contact the administrator.</p>'}
+      <div class="btn-group">${plans.length ? '<button class="btn primary" id="rqGo" disabled>Send request</button>' : ''}${locked ? '<button class="btn" id="lkRe">Check again</button><button class="btn" id="lkOut">Sign out</button>' : '<button class="btn" id="rqClose">Close</button>'}</div>`;
+    const el = screen(html, true);
+    let chosen = '';
+    $$('.pc', el).forEach(c => c.onclick = () => { chosen = c.dataset.plan; $$('.pc', el).forEach(x => x.classList.toggle('sel', x === c)); $('#rqGo', el).disabled = false; });
+    $('#rqGo', el) && ($('#rqGo', el).onclick = async () => { try { await api('/api/my/request', 'POST', { planId: chosen, ref: $('#rqRef', el).value, note: $('#rqNote', el).value }); planChooser(user, locked); } catch (err) { $('#rqErr', el).textContent = err.message; } });
+    $('#lkRe', el) && ($('#lkRe', el).onclick = boot);
+    $('#lkOut', el) && ($('#lkOut', el).onclick = signOut);
+    $('#rqClose', el) && ($('#rqClose', el).onclick = () => el.remove());
   }
+  const lockScreen = user => planChooser(user, true);
   function messageScreen(title, msg, retry = true) {
     const el = screen(`<h2 style="margin:0 0 6px">${title}</h2><p class="muted">${msg}</p>${retry ? '<button class="btn primary" id="msRe">Try again</button>' : ''}`);
     $('#msRe', el) && ($('#msRe', el).onclick = boot);
   }
   function serverScreen(msg = '') {
-    const el = screen(`<h2 style="margin:0 0 6px">Connect to your institute</h2><p class="muted">Enter the StudyQB address your institute gave you (for example <b>https://studyqb.yourinstitute.com</b>). You only need to do this once.</p>
+    const el = screen(`<h2 style="margin:0 0 6px">Connect to your institute</h2><p class="muted">Enter the StudyQB address you were given (for example <b>https://studyqb.example.com</b>). You only need to do this once.</p>
       <label>Server address</label><input id="svUrl" placeholder="https://" value="${e(localStorage.getItem('studyqb.server') || '')}"><div class="err" id="svErr" style="margin:10px 0;min-height:18px">${e(msg)}</div><button class="btn primary" style="width:100%" id="svGo">Connect</button>`);
     $('#svGo', el).onclick = async () => {
       let u = $('#svUrl', el).value.trim().replace(/\/+$/, ''); if (!/^https?:\/\//.test(u)) u = 'https://' + u;
@@ -107,11 +124,13 @@
   /* ---------- In-app account menu ---------- */
   function accountMenu() {
     const u = window.STUDYQB_AUTH.user; if (!u) return go('users');
-    const acc = u.role !== 'student' ? 'Staff account' : u.access.until ? `Access until ${fmt(u.access.until)}` : 'Lifetime access';
+    const a = u.access, canRenew = ['student', 'manager'].includes(u.role) && !(u.role === 'student' && u.instituteId) && a.until && a.daysLeft <= 7;
+    const acc = !['student', 'manager'].includes(u.role) ? 'Staff account' : a.until ? `Access until ${fmt(a.until)}` : 'Lifetime access';
     showMenu('companyMenu', $('#avatar'), `<div style="display:flex;gap:12px;align-items:center;margin-bottom:12px"><div class="avatar" style="margin:0">${e(u.name[0])}</div><div><b>${e(u.name)}</b><div class="small muted">${e(u.email)}</div></div></div>
-      <div class="ti small"><b>${e(u.plan || 'No plan')}</b> · ${acc}${u.companyLimit ? ` · ${companies().length} of ${u.companyLimit} companies used` : ''}</div><div class="ti small muted">${e(conf.institute || '')}</div>
-      <div style="margin-top:12px" class="btn-group"><button class="btn sm" id="amPw">Change password</button>${['admin', 'instructor'].includes(u.role) ? '<button class="btn sm primary" id="amAdmin">Admin panel</button>' : ''}<button class="btn sm" id="amOut">Sign out</button></div>`, 'right');
+      ${u.instituteName ? `<div class="ti small">🏫 ${e(u.instituteName)}</div>` : ''}<div class="ti small"><b>${e(u.plan || (['student', 'manager'].includes(u.role) ? 'No plan' : ''))}</b> · ${acc}${u.companyLimit ? ` · ${companies().length} of ${u.companyLimit} companies used` : ''}</div>
+      <div style="margin-top:12px" class="btn-group">${canRenew ? '<button class="btn sm primary" id="amRenew">Renew plan</button>' : ''}<button class="btn sm" id="amPw">Change password</button>${['admin', 'instructor', 'manager'].includes(u.role) ? `<button class="btn sm ${canRenew ? '' : 'primary'}" id="amAdmin">${u.role === 'manager' ? 'Institute panel' : 'Admin panel'}</button>` : ''}<button class="btn sm" id="amOut">Sign out</button></div>`, 'right');
     $('#amPw').onclick = () => changePassword(false); $('#amOut').onclick = signOut;
+    $('#amRenew') && ($('#amRenew').onclick = () => planChooser(u, false));
     $('#amAdmin') && ($('#amAdmin').onclick = () => window.open(BASE + '/admin/', '_blank'));
   }
   function changePassword(forced) {
@@ -128,16 +147,15 @@
   async function boot() {
     if (!CFG.requireLogin) return start(null);
     if (!BASE && IS_DESKTOP) return serverScreen();
-    if (!BASE) return messageScreen('Server not set up', 'This copy of StudyQB needs a sign-in server, but none is configured. Ask your institute for the correct download, or set <b>server</b> in <code>config.js</code>.', false);
-    try { conf = await api('/api/config'); plans = await api('/api/plans').catch(() => []); }
+    if (!BASE) return messageScreen('Server not set up', 'This copy of StudyQB needs a sign-in server, but none is configured. Set <b>server</b> in <code>config.js</code>.', false);
+    try { conf = await api('/api/config'); }
     catch {
-      // offline: allow a recently verified user to keep working (useful for the desktop app)
       const c = JSON.parse(localStorage.getItem(CACHE) || 'null');
       if (token && c?.user?.access?.ok && Date.now() - c.checked < OFFLINE_DAYS * 864e5 && (!c.user.access.until || c.user.access.until >= new Date().toISOString().slice(0, 10))) { start(c.user); return toast('Offline mode — could not reach the server'); }
       if (IS_DESKTOP && !CFG.server) return serverScreen('Could not reach ' + BASE + ' — check your internet, or correct the address.');
       return messageScreen('Cannot reach the StudyQB server', `Check your internet connection and try again.<br><span class="small">Server: ${e(BASE)}</span>`);
     }
-    if (conf.needsSetup) return messageScreen('Almost ready', `No admin account exists yet. Open <a href="${e(BASE)}/admin/" target="_blank">${e(BASE)}/admin/</a> to create one.`);
+    if (conf.needsSetup) return messageScreen('Almost ready', 'The administrator has not finished setting up StudyQB yet. Please try again later.');
     if (token) { try { const { user } = await api('/api/me'); return afterAuth(user); } catch { token = ''; localStorage.removeItem(TK); } }
     loginScreen();
   }

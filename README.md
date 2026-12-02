@@ -29,11 +29,17 @@ The server must run on a host that keeps files between restarts (GitHub Pages ca
 - **Docker** hosts (Render, Railway, Fly.io…): use the included `Dockerfile` and attach a persistent disk/volume at `/data`.
 
 ## 2. Admin panel (`/admin`)
-- **Users & access** — add students one by one or import a CSV, set role (student / instructor / admin), batch, plan, access-until date and company limit; suspend, extend, reset passwords, bulk actions, export.
-- **Plans & pricing** — duration × number of practice companies, price, public/hidden. The default price list is pre-loaded.
-- **Payments** — record UPI / cash / bank payments; choosing a plan gives or extends access automatically.
-- **Settings** — institute name, currency, support contact, payment instructions, self sign-up and free-trial days.
+The first admin account can only be created with the designated admin email (set by the `ADMIN_EMAIL` environment variable on the server). No other account can be given the admin role.
+
+- **Users & access** — add students one by one or import a CSV; set role (student / instructor / institute manager), institute, batch, student plan, access-until date and company limit; suspend, extend, reset passwords, bulk actions, export.
+- **Institutes** — an institute buys an *institute plan* with a number of student seats. Its manager signs in to the **Institute panel** (same `/admin` address) to add and manage only their own students, up to the seat limit. Institute students get access while the institute's plan is active.
+- **Plan requests** — when access ends, a student (or institute manager) chooses a plan inside StudyQB and sends a request with their payment reference. Approve it after you receive the payment: the payment is recorded and access is given automatically.
+- **Plans & pricing** — separate *Student plans* and *Institute plans*: duration, practice companies per student, seats (institutes), price, on/off. The student price list is pre-loaded; institute plans are created by the admin.
+- **Payments** — record payments for students or institutes (UPI, cash, bank transfer…); choosing a plan gives or extends access.
+- **Settings** — organisation name, currency, support contact, payment instructions, and whether students may create their own account (off by default).
 - **Activity log** — who did what, when.
+
+Prices are never shown publicly: the sign-in page shows no prices, and plans appear only to a signed-in user whose access has ended or ends within 7 days. There is no free trial.
 
 Students' practice data stays on their own device (browser or desktop app), separate for each user. Use ⚙ → Back up company to move it between devices.
 
