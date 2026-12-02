@@ -9,7 +9,7 @@ const APPS = [
   { k: 'payroll', n: 'Payroll', ic: 'a-payroll', items: [['employees', 'Employees'], ['payruns', 'Pay runs'], ['report:payroll', 'Payroll summary']] },
   { k: 'tax', n: 'GST / Tax', ic: 'a-tax', items: [['taxes', 'Tax centre'], ['report:gst', 'GST detail']] },
   { k: 'insights', n: 'Cash flow', ic: 'a-insights', items: [['cashflow', 'Cash flow planner'], ['report:cf', 'Statement of cash flows']] },
-  { k: 'learn', n: 'Learning centre', ic: 'a-learn', items: [['learn', 'Lessons & practice']] },
+  { k: 'learn', n: 'Learning centre', ic: 'a-learn', items: [['learn', 'Lessons & practice'], ['exam', 'Exam & certificate']] },
 ];
 const WIDGETS = { invoices: 'Invoices funnel', banks: 'Bank accounts', pl: 'Profit & loss', expenses: 'Expenses', todo: 'To-do' };
 
@@ -42,6 +42,7 @@ function renderRail() {
     item('bookmarks', 'i-bookmark', 'Bookmarks', UI.panel === 'bookmarks') +
     item('dashboard', 'i-home', 'Dashboard', active === 'dashboard' && !UI.panel) +
     (window.STUDYQB_AUTH?.user?.role === 'institute' ? item('institute', 'a-customers', 'Institute', currentView === 'institute') : '') +
+    (window.STUDYQB_AUTH?.user?.role === 'student' ? item('exam', 'a-learn', 'Exam', currentView === 'exam') : '') +
     item('feed', 'i-feed', 'Feed', active === 'feed' && !UI.panel) +
     item('reports', 'i-chart', 'Reports', active === 'reports') +
     item('apps', 'i-apps', 'Apps', UI.panel === 'apps') +
@@ -119,5 +120,5 @@ document.addEventListener('click', e => {
   if (a === 'bmcur') return toggleBookmark();
   if (a === 'customise') return customiseForm();
   if (a.startsWith('app:')) { const k = a.slice(4); UI.panel = 'apps'; UI.open = { [k]: true }; saveUI(); const first = APPS.find(x => x.k === k).items[0][0]; return first.startsWith('report:') ? go('report', first.slice(7)) : go(first); }
-  if (a === 'dashboard' || a === 'feed' || a === 'reports' || a === 'institute') { if (window.innerWidth < 900) UI.panel = null; LISTF = { q: '', status: '', range: 'All dates' }; go(a); }
+  if (a === 'dashboard' || a === 'feed' || a === 'reports' || a === 'institute' || a === 'exam') { if (window.innerWidth < 900) UI.panel = null; LISTF = { q: '', status: '', range: 'All dates' }; go(a); }
 }, true);

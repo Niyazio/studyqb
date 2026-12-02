@@ -20,6 +20,9 @@ const SESSION_DAYS = 30;
 const RENEW_DAYS = 5; // plans can be renewed / reminders shown this many days before expiry
 const SERVERLESS = !!process.env.VERCEL; // on Vercel the database lives in private Blob storage (see api/handler.js)
 const DOWNLOAD_FILES = ['StudyQB-Windows-Setup.exe', 'StudyQB-Windows-Portable.exe', 'StudyQB-Mac.dmg', 'StudyQB-Mac.zip'];
+const QUESTIONS = require('./questions.js');
+const EXAM_SIZE = 20;
+const COURSE_NAME = 'StudyQB Accounting Practice Course';
 
 /* ---------------- Storage: JSON file (normal server) or in-memory per request (serverless) ---------------- */
 if (!SERVERLESS) fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -35,12 +38,13 @@ function setDb(raw) {
   db = raw || {};
   db.settings = { institute: 'StudyQB', currency: 'INR', supportEmail: '', supportPhone: '', paymentInfo: 'Pay by UPI or bank transfer and share the payment reference. Your access is activated after the payment is confirmed.', ...db.settings };
   delete db.settings.trialDays; delete db.settings.selfSignup;
-  for (const k of ['users', 'plans', 'payments', 'audit', 'institutes', 'requests']) db[k] ||= [];
+  for (const k of ['users', 'plans', 'payments', 'audit', 'institutes', 'requests', 'removals', 'attempts', 'certificates']) db[k] ||= [];
   db.sessions ||= {}; db.downloads ||= {};
   if (!db.plans.length) db.plans = defaultPlans();
   for (const p of db.plans) { p.audience ||= 'student'; p.companies ??= 0; delete p.seats; delete p.public; }
   for (const u of db.users) if (u.role === 'manager') u.role = 'institute';
-  for (const i of db.institutes) { i.credits ??= (+planOf(i.planId)?.companies || +i.seats || 0); delete i.seats; i.startDate ??= ''; }
+  for (const i of db.institutes) { i.credits ??= (+planOf(i.planId)?.companies || +i.seats || 0); delete i.seats; i.startDate ??= ''; i.term ??= 1; i.prevUntil ??= ''; i.retired ??= 0; }
+  for (const u of db.users) if (u.role === 'student' && u.instituteId && u.term === undefined) u.term = instOf(u.instituteId)?.term || 1;
 }
 /** The main admin: the ADMIN_EMAIL setting if present, otherwise whoever already holds the admin role. */
 const isAdminEmail = e => ADMIN_EMAIL_ENV ? e === ADMIN_EMAIL_ENV : db.users.some(u => u.role === 'admin' && u.email === e);
@@ -73,8 +77,20 @@ const tokenHash = t => crypto.createHash('sha256').update(t).digest('hex');
 function planOf(id) { return db.plans.find(p => p.id === id); }
 const instOf = id => db.institutes.find(i => i.id === id);
 const instStudents = instId => db.users.filter(u => u.instituteId === instId && u.role === 'student');
-/** Company credits used by an institute = sum of companies assigned to its students. */
-const creditsUsed = instId => instStudents(instId).reduce((s, u) => s + Math.max(1, +u.companyLimit || 1), 0);
+/** Each paid institute plan period is a "term". Students must be continued into the new term at renewal. */
+const isCurrent = (u, inst) => (u.term || 1) === (inst?.term || 1);
+/** Company credits used in the current term = companies of current students + credits kept when the admin removed a student. */
+const creditsUsed = instId => { const inst = instOf(instId); return instStudents(instId).filter(u => isCurrent(u, inst)).reduce((s, u) => s + Math.max(1, +u.companyLimit || 1), 0) + (+inst?.retired || 0); };
+const examBest = userId => db.attempts.filter(a => a.userId === userId && a.submitted).reduce((m, a) => Math.max(m, a.percent), -1);
+const certOf = userId => db.certificates.find(c => c.userId === userId && !c.revoked);
+function issueCertificate(by, u) {
+  const existing = certOf(u.id); if (existing) return existing;
+  const inst = instOf(u.instituteId);
+  const c = { code: 'SQB-' + new Date().getFullYear() + '-' + crypto.randomBytes(3).toString('hex').toUpperCase(), userId: u.id, name: u.name, institute: inst?.name || db.settings.institute || 'StudyQB', course: COURSE_NAME, issued: today(), by: by.email };
+  db.certificates.push(c); audit(by, 'Released certificate', `${u.email} (${c.code})`);
+  return c;
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function extendUntil(cur, days) { if (!days) return null; const base = cur && cur >= today() ? addDays(cur, 1) : today(); return addDays(base, days - 1); }
 function untilAccess(status, until, noPlanReason = 'no-plan') {
   if (status === 'suspended') return { ok: false, reason: 'suspended' };
@@ -89,7 +105,13 @@ function accessOf(u) {
   if (u.instituteId) {
     const inst = instOf(u.instituteId); if (!inst) return { ok: false, reason: 'no-plan' };
     const a = untilAccess(inst.status, inst.accessUntil);
-    return u.role === 'institute' ? a : (a.ok ? a : { ...a, reason: 'institute-' + a.reason });
+    if (u.role === 'institute') return a;
+    if (!a.ok) return { ...a, reason: 'institute-' + a.reason };
+    if (!isCurrent(u, inst)) {
+      const g = inst.prevUntil ? untilAccess('active', inst.prevUntil) : { ok: false };
+      return g.ok ? { ...g, notContinued: true } : { ok: false, reason: 'institute-not-continued' };
+    }
+    return a;
   }
   return untilAccess('active', u.accessUntil);
 }
@@ -102,12 +124,13 @@ function companyLimitOf(u) {
 function publicUser(u) {
   if (!u) return null;
   const { hash, salt, ...rest } = u, inst = instOf(u.instituteId);
-  return { ...rest, plan: (inst ? planOf(inst.planId)?.name : planOf(u.planId)?.name) || '', planStart: inst ? inst.startDate || '' : u.planStart || '', instituteName: inst?.name || '', companyLimit: companyLimitOf(u), access: accessOf(u) };
+  const best = examBest(u.id), cert = certOf(u.id);
+  return { ...rest, plan: (inst ? planOf(inst.planId)?.name : planOf(u.planId)?.name) || '', planStart: inst ? inst.startDate || '' : u.planStart || '', instituteName: inst?.name || '', companyLimit: companyLimitOf(u), access: accessOf(u), examBest: best < 0 ? null : best, certificate: cert ? { code: cert.code, issued: cert.issued } : null };
 }
 function publicInstitute(i) {
   const login = db.users.find(u => u.instituteId === i.id && u.role === 'institute');
   const used = creditsUsed(i.id);
-  return { ...i, plan: planOf(i.planId)?.name || '', students: instStudents(i.id).length, creditsUsed: used, creditsLeft: Math.max(0, (+i.credits || 0) - used), login: login ? { id: login.id, name: login.name, email: login.email, lastLogin: login.lastLogin } : null, access: untilAccess(i.status, i.accessUntil) };
+  return { ...i, plan: planOf(i.planId)?.name || '', students: instStudents(i.id).filter(u => isCurrent(u, i)).length, oldStudents: instStudents(i.id).filter(u => !isCurrent(u, i)).length, creditsUsed: used, creditsLeft: Math.max(0, (+i.credits || 0) - used), login: login ? { id: login.id, name: login.name, email: login.email, lastLogin: login.lastLogin } : null, access: untilAccess(i.status, i.accessUntil) };
 }
 function audit(by, action, detail) { db.audit.unshift({ when: now(), by: by ? `${by.name} <${by.email}>` : 'system', action, detail }); db.audit = db.audit.slice(0, 3000); }
 function newUser({ name, email, password, role = 'student', planId = '', accessUntil = '', batch = '', phone = '', notes = '', instituteId = '', companyLimit = 0 }) {
@@ -167,9 +190,12 @@ function applyPayment(by, { userId, instituteId, planId, amount, method, ref, da
   if (pl && grantAccess) {
     const target = inst || u;
     if (target) {
-      const wasActive = target.accessUntil === null || (target.accessUntil && target.accessUntil >= today());
+      const wasActive = target.accessUntil === null || (target.accessUntil && target.accessUntil >= today()), oldUntil = target.accessUntil;
       target.planId = pl.id; target.accessUntil = extendUntil(target.accessUntil, pl.days);
-      if (inst) { inst.credits = +pl.companies || 0; if (!wasActive || !inst.startDate) inst.startDate = today(); }
+      if (inst) {
+        if (inst.startDate || inst.term > 1) { inst.prevUntil = wasActive ? (target === inst ? oldUntil : '') : ''; inst.term = (+inst.term || 1) + 1; inst.retired = 0; }
+        inst.credits = +pl.companies || 0; if (!wasActive || !inst.startDate) inst.startDate = today();
+      }
       else if (!wasActive || !u.planStart) u.planStart = today();
       if (target.status === 'suspended') target.status = 'active';
     }
@@ -234,6 +260,10 @@ async function api(req, res, p) {
     audit(u, 'Setup', 'Admin account created'); saveDb();
     return send(res, 200, { token: createSession(u), user: publicUser(u) });
   }
+  if ((m = /^\/api\/certificate\/(SQB-\d{4}-[0-9A-F]{6})$/.exec(p)) && M === 'GET') {
+    const c = db.certificates.find(x => x.code === m[1] && !x.revoked); need(c, 404, 'No certificate with this number');
+    return send(res, 200, { code: c.code, name: c.name, institute: c.institute, course: c.course, issued: c.issued });
+  }
   if (p === '/api/register') need(false, 403, 'Accounts are created by StudyQB. Please contact your institute or StudyQB support.');
   if (p === '/api/login' && M === 'POST') {
     const email = normEmail(body.email), key = (req.socket?.remoteAddress || '') + '|' + email;
@@ -270,6 +300,31 @@ async function api(req, res, p) {
     db.requests.unshift(r); audit(me, 'Requested plan', pl.name); saveDb();
     return send(res, 200, { request: r });
   }
+  /* exam (students): questions and options are shuffled for every attempt; answers stay on the server */
+  if (p.startsWith('/api/exam')) {
+    need(me.role === 'student', 403, 'The exam is for students');
+    need(accessOf(me).ok, 403, 'Your access is not active');
+    if (p === '/api/exam/start' && M === 'POST') {
+      db.attempts = db.attempts.filter(a => !(a.userId === me.id && !a.submitted));
+      const picks = shuffle([...QUESTIONS.keys()]).slice(0, Math.min(EXAM_SIZE, QUESTIONS.length));
+      const items = picks.map(qi => ({ qi, order: shuffle([...Array(1 + QUESTIONS[qi].w.length).keys()]) }));
+      const at = { id: uid(), userId: me.id, started: now(), items, submitted: null };
+      db.attempts.push(at); saveDb();
+      return send(res, 200, { attemptId: at.id, total: items.length, questions: items.map(it => { const Q = QUESTIONS[it.qi], opts = [Q.a, ...Q.w]; return { text: Q.q, options: it.order.map(k => opts[k]) }; }) });
+    }
+    if (p === '/api/exam/submit' && M === 'POST') {
+      const at = db.attempts.find(a => a.id === body.attemptId && a.userId === me.id && !a.submitted); need(at, 400, 'This exam has already been submitted or has expired. Start a new one.');
+      const ans = Array.isArray(body.answers) ? body.answers : [];
+      const score = at.items.reduce((s, it, i) => s + (Number.isInteger(ans[i]) && it.order[ans[i]] === 0 ? 1 : 0), 0);
+      Object.assign(at, { submitted: now(), score, total: at.items.length, percent: Math.round(score / at.items.length * 100) }); delete at.items;
+      audit(me, 'Finished exam', `${score}/${at.total}`); saveDb();
+      return send(res, 200, { score, total: at.total, percent: at.percent });
+    }
+    if (p === '/api/exam/results' && M === 'GET') return send(res, 200, db.attempts.filter(a => a.userId === me.id && a.submitted).map(({ submitted, score, total, percent }) => ({ date: submitted, score, total, percent })).reverse());
+    need(false, 404, 'Unknown exam request');
+  }
+  if (p === '/api/my/certificate' && M === 'GET') { const c = certOf(me.id); return send(res, 200, { certificate: c ? { code: c.code, name: c.name, institute: c.institute, course: c.course, issued: c.issued } : null }); }
+
   /* desktop downloads: any signed-in account */
   if (p === '/api/downloads' && M === 'GET') {
     need(SERVERLESS, 503, 'Downloads are not available on this server');
@@ -287,7 +342,7 @@ async function api(req, res, p) {
   if (p.startsWith('/api/inst')) {
     need(isInstitute, 403, 'Only institute accounts can use the institute panel');
     const inst = instOf(me.instituteId); need(inst, 404, 'Your institute was not found — please contact StudyQB');
-    const summary = () => ({ institute: publicInstitute(inst), students: instStudents(inst.id).map(u => ({ id: u.id, name: u.name, email: u.email, phone: u.phone, batch: u.batch, companies: Math.max(1, +u.companyLimit || 1), status: u.status, lastLogin: u.lastLogin, created: u.created, mustChangePassword: u.mustChangePassword })) });
+    const summary = () => ({ institute: publicInstitute(inst), students: instStudents(inst.id).map(u => { const best = examBest(u.id), c = certOf(u.id), rq = db.removals.find(x => x.userId === u.id && x.status === 'pending'); return { id: u.id, name: u.name, email: u.email, phone: u.phone, batch: u.batch, companies: Math.max(1, +u.companyLimit || 1), status: u.status, lastLogin: u.lastLogin, created: u.created, mustChangePassword: u.mustChangePassword, current: isCurrent(u, inst), examBest: best < 0 ? null : best, attempts: db.attempts.filter(a => a.userId === u.id && a.submitted).length, certificate: c ? { code: c.code, issued: c.issued } : null, removalRequested: !!rq }; }), removals: db.removals.filter(x => x.instituteId === inst.id).slice(-20).reverse().map(x => ({ ...x, studentName: db.users.find(u => u.id === x.userId)?.name || x.studentName || '' })) });
     const left = () => Math.max(0, (+inst.credits || 0) - creditsUsed(inst.id));
     if (p === '/api/inst' && M === 'GET') return send(res, 200, summary());
     if (p === '/api/inst/students' && M === 'POST') {
@@ -303,31 +358,52 @@ async function api(req, res, p) {
         seen.add(email);
         const pw = r.password ? String(r.password) : randomPassword();
         if (pw.length < 8) { skipped.push({ email, reason: 'Password must be at least 8 characters' }); continue; }
-        const u = newUser({ name: r.name, email, password: pw, phone: r.phone, batch: r.batch, role: 'student', instituteId: inst.id, companyLimit: Math.max(1, Math.floor(+r.companies || 1)) });
+        const u = newUser({ name: r.name, email, password: pw, phone: r.phone, batch: r.batch, role: 'student', instituteId: inst.id, companyLimit: Math.max(1, Math.floor(+r.companies || 1)) }); u.term = inst.term || 1;
         u.mustChangePassword = !r.password; db.users.push(u); added.push({ name: u.name, email: u.email, password: pw, companies: u.companyLimit });
       }
       audit(me, 'Added students', `${added.length} added, ${skipped.length} skipped`); saveDb();
       return send(res, 200, { added, skipped, ...summary() });
     }
-    if ((m = /^\/api\/inst\/students\/([a-f0-9]+)(\/reset-password)?$/.exec(p))) {
+    if ((m = /^\/api\/inst\/students\/([a-f0-9]+)(?:\/(reset-password|continue|removal-request|certificate|attempts))?$/.exec(p))) {
       const u = instStudents(inst.id).find(x => x.id === m[1]); need(u, 404, 'Student not found');
-      if (m[2] && M === 'POST') {
+      const cur = isCurrent(u, inst), act = m[2];
+      if (act === 'reset-password' && M === 'POST') {
         const pw = body.password ? String(body.password) : randomPassword(); need(pw.length >= 8, 400, 'Password must be at least 8 characters');
         Object.assign(u, hashPassword(pw), { mustChangePassword: !body.password }); killSessions(u.id); audit(me, 'Reset student password', u.email); saveDb();
         return send(res, 200, { name: u.name, email: u.email, password: pw });
       }
-      if (M === 'PUT') {
+      if (act === 'continue' && M === 'POST') {
+        need(!cur, 400, 'This student is already in your current plan');
+        need(accessOf(me).ok, 403, "Your institute's plan is not active");
+        const n = Math.max(1, Math.floor(+body.companies || +u.companyLimit || 1));
+        need(n <= left(), 400, `Not enough company credits: ${n} needed, ${left()} left.`);
+        u.term = inst.term; u.companyLimit = n; if (u.status === 'suspended') u.status = 'active';
+        audit(me, 'Continued student', `${u.email} (${n} companies)`); saveDb(); return send(res, 200, summary());
+      }
+      if (act === 'removal-request' && M === 'POST') {
+        need(cur, 400, 'Students from your previous plan can be deleted directly');
+        const reason = String(body.reason || '').trim(); need(reason.length >= 5, 400, 'Please give a reason for the removal');
+        need(!db.removals.some(x => x.userId === u.id && x.status === 'pending'), 400, 'A removal request for this student is already waiting');
+        db.removals.push({ id: uid(), userId: u.id, studentName: u.name, studentEmail: u.email, instituteId: inst.id, companies: Math.max(1, +u.companyLimit || 1), reason: reason.slice(0, 1000), status: 'pending', created: now(), by: me.email });
+        audit(me, 'Requested student removal', `${u.email}: ${reason}`); saveDb(); return send(res, 200, summary());
+      }
+      if (act === 'certificate' && M === 'POST') { const c = issueCertificate(me, u); saveDb(); return send(res, 200, { certificate: { code: c.code, issued: c.issued }, ...summary() }); }
+      if (act === 'attempts' && M === 'GET') return send(res, 200, db.attempts.filter(a => a.userId === u.id && a.submitted).map(({ submitted, score, total, percent }) => ({ date: submitted, score, total, percent })).reverse());
+      if (!act && M === 'PUT') {
         if (body.email !== undefined) { const e = normEmail(body.email); need(validEmail(e) && !db.users.some(x => x.email === e && x.id !== u.id), 400, 'Invalid email, or it already has an account'); u.email = e; }
         for (const k of ['name', 'phone', 'batch']) if (body[k] !== undefined) u[k] = String(body[k]);
-        if (body.companies !== undefined) {
-          const n = Math.max(1, Math.floor(+body.companies || 1)), cur = Math.max(1, +u.companyLimit || 1);
-          need(n - cur <= left(), 400, `Not enough company credits: ${left()} left.`);
+        if (body.companies !== undefined && cur) {
+          const n = Math.max(1, Math.floor(+body.companies || 1)), was = Math.max(1, +u.companyLimit || 1);
+          need(n >= was, 400, 'Companies already given cannot be reduced');
+          need(n - was <= left(), 400, `Not enough company credits: ${left()} left.`);
           u.companyLimit = n;
         }
-        if (body.status !== undefined) { need(['active', 'suspended'].includes(body.status), 400, 'Invalid status'); u.status = body.status; if (u.status === 'suspended') killSessions(u.id); }
         audit(me, 'Edited student', u.email); saveDb(); return send(res, 200, summary());
       }
-      if (M === 'DELETE') { db.users = db.users.filter(x => x.id !== u.id); killSessions(u.id); audit(me, 'Removed student', u.email); saveDb(); return send(res, 200, summary()); }
+      if (!act && M === 'DELETE') {
+        need(!cur, 403, 'Students cannot be removed by the institute. Use "Request removal" — StudyQB reviews each request.');
+        db.users = db.users.filter(x => x.id !== u.id); killSessions(u.id); audit(me, 'Deleted previous-plan student', u.email); saveDb(); return send(res, 200, summary());
+      }
     }
     need(false, 404, 'Unknown institute request');
   }
@@ -337,7 +413,7 @@ async function api(req, res, p) {
   if (p === '/api/admin/stats') {
     const st = db.users.filter(u => u.role === 'student'), act = st.filter(u => accessOf(u).ok), month = today().slice(0, 7);
     return send(res, 200, { users: db.users.length, students: st.length, active: act.length, expired: st.filter(u => /expired/.test(accessOf(u).reason || '')).length, suspended: db.users.filter(u => u.status === 'suspended').length,
-      expiringSoon: act.filter(u => accessOf(u).until && accessOf(u).daysLeft < RENEW_DAYS).length, institutes: db.institutes.length, pendingRequests: db.requests.filter(r => r.status === 'pending').length,
+      expiringSoon: act.filter(u => accessOf(u).until && accessOf(u).daysLeft < RENEW_DAYS).length, institutes: db.institutes.length, pendingRequests: db.requests.filter(r => r.status === 'pending').length + db.removals.filter(r => r.status === 'pending').length, pendingRemovals: db.removals.filter(r => r.status === 'pending').length, certificates: db.certificates.filter(c => !c.revoked).length,
       revenueTotal: db.payments.reduce((s, x) => s + (+x.amount || 0), 0), revenueMonth: db.payments.filter(x => (x.date || '').startsWith(month)).reduce((s, x) => s + (+x.amount || 0), 0),
       signups30: db.users.filter(u => u.created >= addDays(today(), -30)).length, activeToday: db.users.filter(u => (u.lastLogin || '').startsWith(today())).length, currency: S.currency });
   }
@@ -348,6 +424,8 @@ async function api(req, res, p) {
   if (p === '/api/admin/requests' && M === 'GET') return send(res, 200, db.requests.map(r => { const u = db.users.find(x => x.id === r.userId); return { ...r, userName: u?.name || '(deleted)', userEmail: u?.email || '', instituteName: instOf(r.instituteId)?.name || '', planName: planOf(r.planId)?.name || '' }; }));
   if (p === '/api/admin/payments' && M === 'GET') return send(res, 200, db.payments.map(x => ({ ...x, userName: db.users.find(u => u.id === x.userId)?.name || '', instituteName: instOf(x.instituteId)?.name || '', planName: planOf(x.planId)?.name || '' })));
   if (p === '/api/admin/settings' && M === 'GET') return send(res, 200, S);
+  if (p === '/api/admin/removals' && M === 'GET') return send(res, 200, db.removals.slice().reverse().map(x => ({ ...x, instituteName: instOf(x.instituteId)?.name || '' })));
+  if (p === '/api/admin/certificates' && M === 'GET') return send(res, 200, db.certificates.slice().reverse());
 
   need(isAdmin, 403, 'Only the admin can make changes');
   /* users */
@@ -460,6 +538,28 @@ async function api(req, res, p) {
     const pl = planOf(m[1]); need(pl, 404, 'Plan not found');
     if (M === 'PUT') { planFields(pl, body); audit(me, 'Edited plan', pl.name); saveDb(); return send(res, 200, pl); }
     if (M === 'DELETE') { need(!db.users.some(u => u.planId === pl.id) && !db.institutes.some(i => i.planId === pl.id), 400, 'This plan is in use — make it inactive instead'); db.plans = db.plans.filter(x => x.id !== pl.id); audit(me, 'Deleted plan', pl.name); saveDb(); return send(res, 200, { ok: true }); }
+  }
+  /* student removal requests from institutes */
+  if ((m = /^\/api\/admin\/removals\/([a-f0-9]+)\/(approve|reject)$/.exec(p)) && M === 'POST') {
+    const x = db.removals.find(r => r.id === m[1]); need(x && x.status === 'pending', 400, 'Request not found or already handled');
+    if (m[2] === 'approve') {
+      const u = db.users.find(y => y.id === x.userId), inst = instOf(x.instituteId);
+      if (u) {
+        if (inst && isCurrent(u, inst) && !body.returnCredits) inst.retired = (+inst.retired || 0) + Math.max(1, +u.companyLimit || 1);
+        db.users = db.users.filter(y => y.id !== u.id); killSessions(u.id);
+      }
+      Object.assign(x, { status: 'approved', handled: now(), handledBy: me.email, creditsReturned: !!body.returnCredits, note: String(body.note || '') });
+    } else Object.assign(x, { status: 'rejected', handled: now(), handledBy: me.email, note: String(body.note || '') });
+    audit(me, m[2] === 'approve' ? 'Removed student (request approved)' : 'Rejected removal request', `${x.studentEmail}: ${x.reason}`); saveDb();
+    return send(res, 200, x);
+  }
+  if ((m = /^\/api\/admin\/users\/([a-f0-9]+)\/certificate$/.exec(p)) && M === 'POST') {
+    const u = db.users.find(y => y.id === m[1] && y.role === 'student'); need(u, 404, 'Student not found');
+    const c = issueCertificate(me, u); saveDb(); return send(res, 200, c);
+  }
+  if ((m = /^\/api\/admin\/certificates\/(SQB-\d{4}-[0-9A-F]{6})\/revoke$/.exec(p)) && M === 'POST') {
+    const c = db.certificates.find(x => x.code === m[1] && !x.revoked); need(c, 404, 'Certificate not found');
+    c.revoked = now(); audit(me, 'Revoked certificate', c.code); saveDb(); return send(res, 200, { ok: true });
   }
   /* plan requests */
   if ((m = /^\/api\/admin\/requests\/([a-f0-9]+)\/(approve|reject)$/.exec(p)) && M === 'POST') {

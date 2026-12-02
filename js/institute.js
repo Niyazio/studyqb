@@ -1,6 +1,8 @@
 /* StudyQB Institute panel (inside the app, for institute accounts only).
-   Shows the institute's plan, company credits, and lets it add students, set companies per student,
-   reset passwords and remove students. 1 credit = 1 practice company for one student. */
+   Shows the institute's plan and company credits; adds students, resets passwords, releases certificates.
+   Students cannot be removed by the institute: it sends a removal request that StudyQB reviews.
+   After a renewal, students from the previous plan must be continued (uses credits) or deleted.
+   1 credit = 1 practice company for one student. */
 
 const instApi = (path, method, body) => window.STUDYQB_AUTH.api(path, method, body);
 const fmtD = d => d ? new Date(d + 'T00:00:00').toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
@@ -17,6 +19,7 @@ PAGE_NAMES.institute = 'Institute panel';
 function renderInstitute() {
   const i = INST.institute, a = i.access || {}, total = +i.credits || 0, used = i.creditsUsed || 0, left = i.creditsLeft || 0;
   const pct = total ? Math.min(100, used / total * 100) : 0;
+  const curList = INST.students.filter(x => x.current), oldList = INST.students.filter(x => !x.current);
   const status = !a.ok ? (a.reason === 'suspended' ? '<span class="pill Overdue">Suspended</span>' : i.accessUntil ? '<span class="pill Overdue">Expired</span>' : '<span class="pill Open">No plan</span>') : a.until && a.daysLeft < 5 ? `<span class="pill Open">${a.daysLeft + 1} day(s) left</span>` : '<span class="pill Paid">Active</span>';
   const canRenew = !a.ok || (a.until && a.daysLeft < 5);
   $('#instBody').innerHTML = `
@@ -29,14 +32,22 @@ function renderInstitute() {
     <div class="card" style="flex:1 1 360px"><div class="card-h"><h2>Company credits</h2><span class="muted small">1 credit = 1 practice company for one student</span></div>
       <div style="display:flex;gap:26px;flex-wrap:wrap"><div><div class="muted small">TOTAL</div><div class="big">${total}</div></div><div><div class="muted small">USED</div><div class="big">${used}</div></div><div><div class="muted small">REMAINING</div><div class="big" style="color:${left ? 'var(--good)' : 'var(--bad)'}">${left}</div></div></div>
       <div class="hbar" style="margin-top:12px"><span style="width:${pct}%"></span></div>
-      <div class="small muted">${INST.students.length} student${INST.students.length === 1 ? '' : 's'} · ${used} of ${total} credits assigned</div></div>
+      <div class="small muted">${curList.length} student${curList.length === 1 ? '' : 's'} in this plan · ${used} of ${total} credits used</div></div>
   </div>
   <div class="page-head" style="margin-top:22px"><h2 style="margin:0">Students</h2><div class="btn-group"><input id="instQ" placeholder="Search students" style="width:220px"><button class="btn" id="instExport">⬇ Export list</button><button class="btn primary" id="instAdd" ${!a.ok || !left ? `disabled title="${!a.ok ? 'Your plan is not active' : 'No company credits left'}"` : ''}>＋ Add students</button></div></div>
-  ${!a.ok ? `<div class="hint">Your institute's plan is not active, so your students cannot sign in. ${canRenew ? 'Click <b>Renew plan</b> above.' : ''}</div>` : !left ? '<div class="hint">All company credits are assigned. Remove a student or reduce someone\'s companies to free credits, or renew with a bigger plan.</div>' : ''}
-  <div class="tbl-wrap"><table><tr><th>Name</th><th>Email (sign-in)</th><th>Batch</th><th class="num">Companies</th><th>Status</th><th>Last sign-in</th><th>Actions</th></tr>
-  ${INST.students.map(s => `<tr data-row="${esc((s.name + ' ' + s.email + ' ' + (s.batch || '')).toLowerCase())}"><td><b>${esc(s.name)}</b>${s.phone ? `<div class="small muted">${esc(s.phone)}</div>` : ''}</td><td>${esc(s.email)}</td><td>${esc(s.batch || '')}</td><td class="num">${s.companies}</td>
-    <td>${s.status === 'suspended' ? '<span class="pill Overdue">Blocked</span>' : s.mustChangePassword ? '<span class="pill Open">Not signed in yet</span>' : '<span class="pill Paid">Active</span>'}</td><td class="small">${s.lastLogin ? new Date(s.lastLogin).toLocaleString() : '<span class="muted">never</span>'}</td>
-    <td><div class="btn-group" style="flex-wrap:nowrap"><button class="btn sm" data-sedit="${s.id}">Edit</button><button class="btn sm" data-sreset="${s.id}">Reset password</button><button class="btn sm danger" data-sdel="${s.id}">Remove</button></div></td></tr>`).join('') || '<tr><td colspan="7" class="muted" style="text-align:center;padding:26px">No students yet. Click <b>Add students</b> to give your students access.</td></tr>'}</table></div>`;
+  ${!a.ok ? `<div class="hint">Your institute's plan is not active, so your students cannot sign in. ${canRenew ? 'Click <b>Renew plan</b> above.' : ''}</div>` : !left ? '<div class="hint">All company credits are assigned. Renew with a bigger plan to add more students.</div>' : ''}
+  ${oldList.length ? `<div class="card" style="margin-bottom:14px;border:2px solid var(--warn)"><h2>Students from your previous plan (${oldList.length})</h2>
+    <p class="small">Your plan was renewed. Choose <b>Continue</b> to keep a student in the new plan (this uses company credits), or <b>Delete</b> if they have finished. ${i.prevUntil ? `Students you do not continue can still sign in until <b>${fmtD(i.prevUntil)}</b>.` : 'Students you do not continue cannot sign in.'}</p>
+    <table><tr><th>Name</th><th>Email</th><th class="num">Companies before</th><th>Exam</th><th>Certificate</th><th>Actions</th></tr>
+    ${oldList.map(st => `<tr><td><b>${esc(st.name)}</b></td><td>${esc(st.email)}</td><td class="num">${st.companies}</td><td>${st.examBest == null ? '—' : st.examBest + '%'}</td><td>${st.certificate ? '<span class="pill Paid">Released</span>' : '—'}</td>
+      <td><div class="btn-group" style="flex-wrap:nowrap"><button class="btn sm primary" data-scont="${st.id}" ${!a.ok || !left ? 'disabled' : ''}>Continue</button><button class="btn sm danger" data-sdelold="${st.id}">Delete</button></div></td></tr>`).join('')}</table></div>` : ''}
+  <div class="tbl-wrap"><table><tr><th>Name</th><th>Email (sign-in)</th><th>Batch</th><th class="num">Companies</th><th>Status</th><th>Exam (best)</th><th>Certificate</th><th>Actions</th></tr>
+  ${curList.map(st => `<tr data-row="${esc((st.name + ' ' + st.email + ' ' + (st.batch || '')).toLowerCase())}"><td><b>${esc(st.name)}</b>${st.phone ? `<div class="small muted">${esc(st.phone)}</div>` : ''}<div class="small muted">last sign-in ${st.lastLogin ? new Date(st.lastLogin).toLocaleDateString() : 'never'}</div></td><td>${esc(st.email)}</td><td>${esc(st.batch || '')}</td><td class="num">${st.companies}</td>
+    <td>${st.removalRequested ? '<span class="pill Open">Removal requested</span>' : st.mustChangePassword ? '<span class="pill Open">Not signed in yet</span>' : '<span class="pill Paid">Active</span>'}</td>
+    <td>${st.examBest == null ? '<span class="muted">not taken</span>' : `<b>${st.examBest}%</b> <span class="small muted">(${st.attempts} attempt${st.attempts === 1 ? '' : 's'})</span>`}</td>
+    <td>${st.certificate ? `<a href="${certLink(st.certificate.code)}" target="_blank">⬇ Download</a><div class="small muted">${fmtD(st.certificate.issued)}</div>` : `<button class="btn sm" data-scert="${st.id}">Release</button>`}</td>
+    <td><div class="btn-group" style="flex-wrap:nowrap"><button class="btn sm" data-sedit="${st.id}">Edit</button><button class="btn sm" data-sreset="${st.id}">Reset password</button><button class="btn sm danger" data-sremreq="${st.id}" ${st.removalRequested ? 'disabled' : ''}>Request removal</button></div></td></tr>`).join('') || `<tr><td colspan="8" class="muted" style="text-align:center;padding:26px">${oldList.length ? 'No students in your new plan yet. <b>Continue</b> students from your previous plan above, or click <b>Add students</b>.' : 'No students yet. Click <b>Add students</b> to give your students access.'}</td></tr>`}</table></div>
+  ${(INST.removals || []).length ? `<h3 style="margin-top:20px">Removal requests</h3><div class="tbl-wrap"><table><tr><th>Date</th><th>Student</th><th>Reason</th><th>Status</th></tr>${INST.removals.map(x => `<tr><td>${new Date(x.created).toLocaleDateString()}</td><td>${esc(x.studentName)}</td><td class="small">${esc(x.reason)}</td><td>${x.status === 'pending' ? '<span class="pill Open">Waiting for StudyQB</span>' : x.status === 'approved' ? `<span class="pill Paid">Removed</span>${x.creditsReturned ? ' <span class="small muted">credits returned</span>' : ''}` : `<span class="pill Overdue">Not approved</span>${x.note ? `<div class="small muted">${esc(x.note)}</div>` : ''}`}</td></tr>`).join('')}</table></div>` : ''}`;
   $('#instRenew') && ($('#instRenew').onclick = () => window.STUDYQB_AUTH.renew());
   $('#instAdd').onclick = addStudentsForm;
   $('#instExport').onclick = () => download(`students-${today()}.csv`, [['Name', 'Email', 'Batch', 'Phone', 'Companies', 'Status', 'Last sign-in'], ...INST.students.map(s => [s.name, s.email, s.batch, s.phone, s.companies, s.status, s.lastLogin || ''])].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv');
@@ -47,11 +58,34 @@ function renderInstitute() {
     if (!confirm(`Create a new password for ${s.name}? They will be signed out and must use the new password.`)) return;
     try { const r = await instApi(`/api/inst/students/${s.id}/reset-password`, 'POST', {}); showStudentLogins([r], 'New password'); } catch (e) { toast(e.message); }
   });
-  $$('[data-sdel]').forEach(b => b.onclick = async () => {
-    const s = INST.students.find(x => x.id === b.dataset.sdel);
-    if (!confirm(`Remove ${s.name}? They will no longer be able to sign in, and their ${s.companies} credit(s) become free again.`)) return;
-    try { INST = await instApi(`/api/inst/students/${s.id}`, 'DELETE'); renderInstitute(); toast('Student removed — credits freed'); } catch (e) { toast(e.message); }
+  $$('[data-sremreq]').forEach(b => b.onclick = () => removalRequestForm(INST.students.find(x => x.id === b.dataset.sremreq)));
+  $$('[data-scert]').forEach(b => b.onclick = async () => {
+    const st = INST.students.find(x => x.id === b.dataset.scert);
+    if (!confirm(`Release the completion certificate for ${st.name}? They will be able to view and download it in StudyQB. (Exam marks are not shown on the certificate.)`)) return;
+    try { const r = await instApi(`/api/inst/students/${st.id}/certificate`, 'POST', {}); INST = { institute: r.institute, students: r.students, removals: r.removals }; renderInstitute(); toast('Certificate released'); } catch (e) { toast(e.message); }
   });
+  $$('[data-scont]').forEach(b => b.onclick = async () => {
+    const st = INST.students.find(x => x.id === b.dataset.scont);
+    const n = prompt(`Continue ${st.name} in your new plan. How many companies? (uses credits — ${INST.institute.creditsLeft} left)`, String(st.companies));
+    if (n === null) return;
+    try { INST = await instApi(`/api/inst/students/${st.id}/continue`, 'POST', { companies: +n || 1 }); renderInstitute(); toast(`${st.name} continued`); } catch (e) { toast(e.message); }
+  });
+  $$('[data-sdelold]').forEach(b => b.onclick = async () => {
+    const st = INST.students.find(x => x.id === b.dataset.sdelold);
+    if (!confirm(`Delete ${st.name} from your previous plan? They will no longer be able to sign in.`)) return;
+    try { INST = await instApi(`/api/inst/students/${st.id}`, 'DELETE'); renderInstitute(); toast('Deleted'); } catch (e) { toast(e.message); }
+  });
+}
+
+function certLink(code) { const base = location.protocol.startsWith('http') ? '.' : (window.STUDYQB_AUTH.base || ''); return `${base}/certificate.html?code=${encodeURIComponent(code)}`; }
+function removalRequestForm(st) {
+  openModal(`${modalHead('Request removal — ' + esc(st.name))}<div class="m-body"><p>Students can only be removed by StudyQB. Tell us why this student should be removed; we review every request.</p>
+    <label>Reason *</label><textarea id="rmReason" rows="4" placeholder="e.g. Added by mistake with the wrong email"></textarea></div>
+    <div class="m-foot"><button class="btn" data-act="close">Cancel</button><span class="err" id="rmErr"></span><button class="btn primary" id="rmGo">Send request</button></div>`, 'narrow');
+  $('#rmGo').onclick = async () => {
+    try { INST = await instApi(`/api/inst/students/${st.id}/removal-request`, 'POST', { reason: $('#rmReason').value }); closeModal(); renderInstitute(); toast('Removal request sent to StudyQB'); }
+    catch (e) { $('#rmErr').textContent = e.message; }
+  };
 }
 
 function addStudentsForm() {
@@ -79,7 +113,7 @@ function addStudentsForm() {
     $('#sSave').disabled = true; $('#sErr').textContent = '';
     try {
       const r = await instApi('/api/inst/students', 'POST', { students: rows });
-      INST = { institute: r.institute, students: r.students }; renderInstitute();
+      INST = { institute: r.institute, students: r.students, removals: r.removals || INST.removals }; renderInstitute();
       if (r.added.length) showStudentLogins(r.added, `${r.added.length} student${r.added.length === 1 ? '' : 's'} added`, r.skipped);
       else { $('#sErr').textContent = r.skipped.map(s => `${s.email || '?'}: ${s.reason}`).join('; '); $('#sSave').disabled = false; }
     } catch (e) { $('#sErr').textContent = e.message; $('#sSave').disabled = false; }
@@ -91,11 +125,10 @@ function editStudentForm(s) {
   openModal(`${modalHead('Edit ' + esc(s.name))}<div class="m-body"><div class="form-grid">
     <div><label>Name</label><input id="eName" value="${esc(s.name)}"></div><div><label>Email (sign-in)</label><input id="eEmail" type="email" value="${esc(s.email)}"></div>
     <div><label>Batch</label><input id="eBatch" value="${esc(s.batch || '')}"></div><div><label>Phone</label><input id="ePhone" value="${esc(s.phone || '')}"></div>
-    <div><label>Companies (credits)</label><input id="eCo" type="number" min="1" max="${s.companies + left}" value="${s.companies}"><div class="small muted">Up to ${s.companies + left} (${left} credit(s) free)</div></div>
-    <div><label>Status</label><select id="eStatus"><option value="active" ${s.status === 'active' ? 'selected' : ''}>Active</option><option value="suspended" ${s.status === 'suspended' ? 'selected' : ''}>Blocked (cannot sign in)</option></select></div></div></div>
+    <div><label>Companies (credits)</label><input id="eCo" type="number" min="${s.companies}" max="${s.companies + left}" value="${s.companies}"><div class="small muted">Can be increased up to ${s.companies + left} (${left} credit(s) free). Companies already given cannot be reduced.</div></div></div></div>
     <div class="m-foot"><button class="btn" data-act="close">Cancel</button><span class="err" id="eErr"></span><button class="btn primary" id="eSave">Save</button></div>`, 'narrow');
   $('#eSave').onclick = async () => {
-    try { INST = await instApi(`/api/inst/students/${s.id}`, 'PUT', { name: $('#eName').value, email: $('#eEmail').value, batch: $('#eBatch').value, phone: $('#ePhone').value, companies: $('#eCo').value, status: $('#eStatus').value }); closeModal(); renderInstitute(); toast('Saved'); }
+    try { INST = await instApi(`/api/inst/students/${s.id}`, 'PUT', { name: $('#eName').value, email: $('#eEmail').value, batch: $('#eBatch').value, phone: $('#ePhone').value, companies: $('#eCo').value }); closeModal(); renderInstitute(); toast('Saved'); }
     catch (e) { $('#eErr').textContent = e.message; }
   };
 }
