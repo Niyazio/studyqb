@@ -1,30 +1,42 @@
 /* Vercel serverless entry: every /api/* request runs here.
-   The database is one private JSON file in Vercel Blob storage (needs BLOB_READ_WRITE_TOKEN, added when the Blob store is connected). */
+   The database is one private JSON file in Vercel Blob storage (needs BLOB_READ_WRITE_TOKEN, added when the Blob store is connected).
+   Speed: each warm function instance keeps the last copy in memory and asks Blob only "has it changed?" (ETag check),
+   so most requests skip downloading the whole file. */
 const { get, put } = require('@vercel/blob');
 const core = require('../server/server.js');
 const KEY = 'studyqb/db.json';
+let cached = { etag: null, text: null };
 
-async function readDb() {
+async function readDbText() {
   try {
-    const r = await get(KEY, { access: 'private', useCache: false });
-    if (!r || r.statusCode !== 200) return null;
-    return JSON.parse(await new Response(r.stream).text());
+    const r = await get(KEY, { access: 'private', useCache: false, ...(cached.etag ? { ifNoneMatch: cached.etag } : {}) });
+    if (!r) { cached = { etag: null, text: null }; return null; }
+    if (r.statusCode === 304 && cached.text) return cached.text;
+    if (r.statusCode !== 200) return cached.text;
+    const text = await new Response(r.stream).text();
+    cached = { etag: r.blob?.etag || r.headers?.get?.('etag') || null, text };
+    return text;
   } catch (e) {
-    if (e && (e.name === 'BlobNotFoundError' || /not.?found/i.test(e.message || ''))) return null;
+    if (e && (e.name === 'BlobNotFoundError' || /not.?found/i.test(e.message || ''))) { cached = { etag: null, text: null }; return null; }
     throw e;
   }
 }
 
 module.exports = async (req, res) => {
   try {
-    core.setDb(await readDb());
+    const text = await readDbText();
+    core.setDb(text ? JSON.parse(text) : null);
     const out = await core.handleCapture(req);
-    if (core.isDirty()) await put(KEY, core.getDbJson(), { access: 'private', allowOverwrite: true, addRandomSuffix: false, contentType: 'application/json', cacheControlMaxAge: 60 });
+    if (core.isDirty()) {
+      const json = core.getDbJson();
+      await put(KEY, json, { access: 'private', allowOverwrite: true, addRandomSuffix: false, contentType: 'application/json', cacheControlMaxAge: 60 });
+      cached = { etag: null, text: json }; // next request re-checks the version
+    }
     res.writeHead(out.code, out.headers);
     res.end(out.body);
   } catch (e) {
     console.error(e);
     res.statusCode = 500; res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ error: 'Server error — storage may not be connected yet' }));
+    res.end(JSON.stringify({ error: 'Server error — please try again' }));
   }
 };

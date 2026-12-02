@@ -7,7 +7,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const fmtDate = d => d ? new Date(d.length > 10 ? d : d + 'T00:00:00').toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' }) : '';
 const CFG = window.STUDYQB_CONFIG || {};
 const BASE = (CFG.server || (location.protocol.startsWith('http') ? location.origin : '')).replace(/\/+$/, '');
-let TOKEN = localStorage.getItem('studyqb.admin.token') || '';
+let TOKEN = localStorage.getItem('studyqb.admin.token') || localStorage.getItem('studyqb.token') || ''; // reuse the app sign-in on the same site
 let ME = null, CONF = {}, CUR_CODE = 'INR', VIEW = 'dash', CACHE = {};
 const CUR = () => ({ INR: '₹', USD: '$', AUD: 'A$', GBP: '£', EUR: '€', AED: 'AED ', SGD: 'S$', CAD: 'C$', NZD: 'NZ$' }[CUR_CODE] ?? CUR_CODE + ' ');
 const money = n => CUR() + (+n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
@@ -62,7 +62,7 @@ function loginScreen(msg = '') {
     <div class="err" id="err" style="margin:10px 0">${esc(msg)}</div><button class="btn primary" style="width:100%" id="liGo">Sign in</button>
     <p class="small muted" style="margin-top:16px"><a href="../">← Open StudyQB</a></p>`);
   const go = async () => { try { const r = await api('/api/login', 'POST', { email: $('#liEmail').value, password: $('#liPw').value }); TOKEN = r.token; localStorage.setItem('studyqb.admin.token', TOKEN); boot(); } catch (e) { $('#err').textContent = e.message; } };
-  $('#liGo').onclick = go; $('#liPw').onkeydown = e => e.key === 'Enter' && go();
+  $('#liGo').onclick = go; $('#liPw').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
 }
 
 /* ---------------- Shell ---------------- */

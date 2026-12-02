@@ -31,11 +31,11 @@
       $('#avatar').onclick = ev => { ev.stopPropagation(); accountMenu(); };
       if (user.mustChangePassword) setTimeout(() => changePassword(true), 400);
       if (user.access?.until && user.access.daysLeft <= 7 && ['student', 'manager'].includes(user.role)) setTimeout(() => toast(`Your access ends on ${fmt(user.access.until)}. Open your account menu to renew.`), 1500);
-      setInterval(recheck, 30 * 60e3);
+      if (!start.timer) start.timer = setInterval(recheck, 30 * 60e3);
     }
   }
   async function recheck() {
-    try { const { user } = await api('/api/me'); localStorage.setItem(CACHE, JSON.stringify({ user, checked: Date.now() })); window.STUDYQB_AUTH.user = user; if (!user.access.ok) lockScreen(user); }
+    try { const { user } = await api('/api/me'); localStorage.setItem(CACHE, JSON.stringify({ user, checked: Date.now() })); window.STUDYQB_AUTH.user = user; if (!user.access.ok) lockScreen(user); else if (user.mustChangePassword && !document.getElementById('cpGo')) changePassword(true); }
     catch (err) { if (err.status === 401) { token = ''; localStorage.removeItem(TK); loginScreen('Your session ended. Please sign in again.'); } }
   }
 
@@ -53,14 +53,34 @@
     return el;
   }
   function loginScreen(msg = '') {
-    const el = screen(`<h2 style="margin:0 0 4px">Sign in to StudyQB</h2><div class="muted small">${e(conf.institute || '')}</div>
+    const el = screen(`<h2 style="margin:0 0 4px">Sign in to StudyQB</h2><div class="muted small" id="auInst">${e(conf.institute || '')}</div>
       <label>Email</label><input id="auEmail" type="email" autocomplete="username"><label>Password</label><input id="auPw" type="password" autocomplete="current-password">
       <div class="err" id="auErr" style="margin:10px 0;min-height:18px">${e(msg)}</div><button class="btn primary" style="width:100%" id="auGo">Sign in</button>
-      ${conf.selfSignup ? '<p class="small" style="text-align:center;margin-top:16px">New student? <a id="auReg">Create an account</a></p>' : '<p class="small muted" style="text-align:center;margin-top:16px">Your instructor or institute gives you your sign-in details.</p>'}
+      <div id="auExtra">${signupHtml()}</div>
       <p class="small muted" style="text-align:center">Forgot your password? Ask your instructor to reset it.</p>`);
-    const go = async () => { try { const r = await api('/api/login', 'POST', { email: $('#auEmail', el).value, password: $('#auPw', el).value }); token = r.token; localStorage.setItem(TK, token); afterAuth(r.user); } catch (err) { $('#auErr', el).textContent = err.message; } };
-    $('#auGo', el).onclick = go; $('#auPw', el).onkeydown = ev => ev.key === 'Enter' && go();
-    $('#auReg', el) && ($('#auReg', el).onclick = registerScreen);
+    const go = async () => {
+      const btn = $('#auGo', el); if (btn.disabled) return;
+      if (!$('#auEmail', el).value.trim() || !$('#auPw', el).value) return $('#auErr', el).textContent = 'Enter your email and password';
+      btn.disabled = true; btn.textContent = 'Signing in…'; $('#auErr', el).textContent = '';
+      try { const r = await api('/api/login', 'POST', { email: $('#auEmail', el).value, password: $('#auPw', el).value }); token = r.token; localStorage.setItem(TK, token); afterAuth(r.user); }
+      catch (err) { $('#auErr', el).textContent = err.message; btn.disabled = false; btn.textContent = 'Sign in'; }
+    };
+    $('#auGo', el).onclick = go; $('#auPw', el).addEventListener('keydown', ev => { if (ev.key === 'Enter') go(); }); $('#auEmail', el).addEventListener('keydown', ev => { if (ev.key === 'Enter') $('#auPw', el).focus(); });
+    bindSignup();
+    setTimeout(() => $('#auEmail', el)?.focus(), 30);
+  }
+  const signupHtml = () => conf.selfSignup ? '<p class="small" style="text-align:center;margin-top:16px">New student? <a id="auReg">Create an account</a></p>' : '<p class="small muted" style="text-align:center;margin-top:16px">Your instructor or institute gives you your sign-in details.</p>';
+  function bindSignup() { const a = document.getElementById('auReg'); if (a) a.onclick = registerScreen; }
+  /** Update the visible sign-in screen after fresh settings arrive, without touching what the user has typed. */
+  function updateLoginExtras() {
+    const i = document.getElementById('auInst'), x = document.getElementById('auExtra');
+    if (i) i.textContent = conf.institute || '';
+    if (x) { x.innerHTML = signupHtml(); bindSignup(); }
+  }
+  async function refreshConf() {
+    const c = await api('/api/config');
+    conf = c; localStorage.setItem('studyqb.conf', JSON.stringify(c));
+    return c;
   }
   function registerScreen() {
     const el = screen(`<h2 style="margin:0 0 4px">Create your student account</h2><div class="muted small">${e(conf.institute || '')}</div>
@@ -148,15 +168,35 @@
     if (!CFG.requireLogin) return start(null);
     if (!BASE && IS_DESKTOP) return serverScreen();
     if (!BASE) return messageScreen('Server not set up', 'This copy of StudyQB needs a sign-in server, but none is configured. Set <b>server</b> in <code>config.js</code>.', false);
-    try { conf = await api('/api/config'); }
+    try { conf = JSON.parse(localStorage.getItem('studyqb.conf') || '{}'); } catch { conf = {}; }
+    const c = (() => { try { return JSON.parse(localStorage.getItem(CACHE) || 'null'); } catch { return null; } })();
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const cachedOk = token && c?.user?.access?.ok && (!c.user.access.until || c.user.access.until >= todayStr);
+
+    // Fast path 1: recently verified user → open the app at once, verify in the background.
+    if (cachedOk && Date.now() - c.checked < 12 * 3600e3) {
+      start(c.user);
+      refreshConf().catch(() => { });
+      recheck();
+      return;
+    }
+    // Fast path 2: not signed in → show the sign-in form at once, fetch settings in the background.
+    if (!token) {
+      if (!conf.needsSetup) loginScreen();
+      try { await refreshConf(); } catch { if (!conf.institute) return messageScreen('Cannot reach the StudyQB server', `Check your internet connection and try again.<br><span class="small">Server: ${e(BASE)}</span>`); return; }
+      if (conf.needsSetup) return messageScreen('Almost ready', 'The administrator has not finished setting up StudyQB yet. Please try again later.');
+      if (document.getElementById('auEmail')) updateLoginExtras(); else loginScreen();
+      return;
+    }
+    // Signed in but not recently verified → check with the server.
+    try { await refreshConf(); }
     catch {
-      const c = JSON.parse(localStorage.getItem(CACHE) || 'null');
-      if (token && c?.user?.access?.ok && Date.now() - c.checked < OFFLINE_DAYS * 864e5 && (!c.user.access.until || c.user.access.until >= new Date().toISOString().slice(0, 10))) { start(c.user); return toast('Offline mode — could not reach the server'); }
+      if (cachedOk && Date.now() - c.checked < OFFLINE_DAYS * 864e5) { start(c.user); return toast('Offline mode — could not reach the server'); }
       if (IS_DESKTOP && !CFG.server) return serverScreen('Could not reach ' + BASE + ' — check your internet, or correct the address.');
       return messageScreen('Cannot reach the StudyQB server', `Check your internet connection and try again.<br><span class="small">Server: ${e(BASE)}</span>`);
     }
     if (conf.needsSetup) return messageScreen('Almost ready', 'The administrator has not finished setting up StudyQB yet. Please try again later.');
-    if (token) { try { const { user } = await api('/api/me'); return afterAuth(user); } catch { token = ''; localStorage.removeItem(TK); } }
+    try { const { user } = await api('/api/me'); return afterAuth(user); } catch { token = ''; localStorage.removeItem(TK); }
     loginScreen();
   }
   boot();
