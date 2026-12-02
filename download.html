@@ -19,32 +19,39 @@
   .os .card.rec{border:2px solid var(--brand)}
   .os .ic{font-size:42px;line-height:1}
   .os h2{margin:0;font-size:22px}
-  .os .btn{text-align:center;text-decoration:none!important;padding:11px 18px;font-size:15px}
+  .os .btn{text-align:center;padding:11px 18px;font-size:15px}
   .os ol{margin:6px 0 0;padding-left:20px;color:var(--ink-2);font-size:14px}
   .tag{display:inline-block;background:var(--brand-soft);color:var(--brand-ink);border-radius:12px;padding:2px 10px;font-size:12px;font-weight:700}
   .more{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:22px}
   .more .card a.btn{text-decoration:none!important}
   details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-top:12px}
   details summary{cursor:pointer;font-weight:700}
+  .gate{text-align:center;padding:34px;max-width:560px;margin:0 auto 20px}
 </style>
 </head>
 <body>
 <header class="dl-top"><a href="./"><img class="logo-light" src="assets/logo.svg" alt="StudyQB"><img class="logo-dark" src="assets/logo-dark.svg" alt="StudyQB"></a><b>Downloads</b><span class="sp"></span>
   <a class="btn" href="guide/">User guide</a><a class="btn primary" href="./">Open in browser</a></header>
 <div class="dl-wrap">
-  <div class="hero"><h1>Download StudyQB</h1><p>The full StudyQB app for your computer. Sign in with the same account you use in the browser.</p>
+  <div class="hero"><h1>Download StudyQB</h1><p>The full StudyQB app for your Windows PC or Mac. Sign in with your StudyQB account.</p>
     <p id="detected" style="margin-top:10px"></p></div>
 
-  <div class="os">
+  <div class="card gate hidden" id="gate"><div style="font-size:40px">🔒</div><h2>Sign in to download</h2>
+    <p class="muted">The desktop apps are available to StudyQB students and institutes. Sign in first, then come back to this page.</p>
+    <a class="btn primary" href="./" style="text-decoration:none">Sign in to StudyQB</a></div>
+  <div class="card gate hidden" id="dlErr"></div>
+
+  <div class="os hidden" id="osCards">
     <div class="card" id="win"><div class="ic">🪟</div><h2>Windows</h2><span class="muted">Windows 10 or 11 · 64-bit</span>
-      <a class="btn primary" href="https://github.com/Niyazio/studyqb/releases/latest/download/StudyQB-Windows-Setup.exe">⬇ Download installer (.exe)</a>
-      <a class="btn" href="https://github.com/Niyazio/studyqb/releases/latest/download/StudyQB-Windows-Portable.exe">Portable version — no install needed</a>
+      <button class="btn primary" data-file="StudyQB-Windows-Setup.exe">⬇ Download installer (.exe)</button>
+      <button class="btn" data-file="StudyQB-Windows-Portable.exe">Portable version — no install needed</button>
       <ol><li>Open the downloaded <b>StudyQB-Windows-Setup.exe</b>.</li><li>If Windows shows "Windows protected your PC", click <b>More info → Run anyway</b>.</li><li>Follow the installer, then open <b>StudyQB</b> from the Start menu or desktop.</li><li>Sign in with your StudyQB email and password.</li></ol></div>
     <div class="card" id="mac"><div class="ic">🍎</div><h2>Mac</h2><span class="muted">macOS 11 or newer · Apple Silicon and Intel</span>
-      <a class="btn primary" href="https://github.com/Niyazio/studyqb/releases/latest/download/StudyQB-Mac.dmg">⬇ Download for Mac (.dmg)</a>
-      <a class="btn" href="https://github.com/Niyazio/studyqb/releases/latest/download/StudyQB-Mac.zip">Download as .zip</a>
+      <button class="btn primary" data-file="StudyQB-Mac.dmg">⬇ Download for Mac (.dmg)</button>
+      <button class="btn" data-file="StudyQB-Mac.zip">Download as .zip</button>
       <ol><li>Open <b>StudyQB-Mac.dmg</b> and drag <b>StudyQB</b> into <b>Applications</b>.</li><li>The first time, <b>right-click</b> StudyQB in Applications and choose <b>Open</b>, then <b>Open</b> again (or System Settings → Privacy &amp; Security → <b>Open Anyway</b>).</li><li>Sign in with your StudyQB email and password.</li></ol></div>
   </div>
+  <p class="muted small" id="ver" style="text-align:center;margin-top:10px"></p>
 
   <div class="more">
     <div class="card"><h2 style="margin:0 0 6px">🌐 Use in your browser</h2><p class="muted small">No download needed — works in Chrome, Edge, Safari and Firefox, on any computer.</p><a class="btn" href="./">Open StudyQB</a></div>
@@ -57,14 +64,46 @@
   <details><summary>Do I need internet?</summary><p>You need internet to sign in. After signing in, the app keeps working for up to 7 days without a connection, and your practice data is stored on your computer.</p></details>
   <details><summary>Will my work from the browser appear in the desktop app?</summary><p>Practice data is stored on each device separately. To move a company, use <b>⚙ → Back up company</b> on one device and <b>⚙ → Restore company</b> on the other.</p></details>
   <details><summary>Which file should I choose on Windows?</summary><p>Choose the <b>installer</b> for your own computer. Choose the <b>portable</b> version for a lab computer where you cannot install programs — just double-click it to run.</p></details>
-  <details><summary>Is this the newest version?</summary><p>These links always download the latest version. Past versions are listed on the <a href="https://github.com/Niyazio/studyqb/releases">releases page</a>.</p></details>
+  <details><summary>The download takes a moment to start</summary><p>The first download of a new version is prepared on our server, which can take up to a minute. After that, downloads start straight away.</p></details>
 </div>
+<div class="toast hidden" id="toast"></div>
+<script src="config.js"></script>
 <script>
+(function () {
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const CFG = window.STUDYQB_CONFIG || {};
+  const BASE = (CFG.server || location.origin).replace(/\/+$/, '');
+  const token = localStorage.getItem('studyqb.token');
   const ua = navigator.userAgent, isMac = /Mac/i.test(navigator.platform || ua) && !/iPhone|iPad/.test(ua), isWin = /Win/i.test(navigator.platform || ua);
-  const d = document.getElementById('detected');
-  if (isWin) { document.getElementById('win').classList.add('rec'); d.innerHTML = '<span class="tag">Recommended for your computer: Windows</span>'; }
-  else if (isMac) { document.getElementById('mac').classList.add('rec'); d.innerHTML = '<span class="tag">Recommended for your computer: Mac</span>'; }
+  const d = $('#detected');
+  if (isWin) { $('#win').classList.add('rec'); d.innerHTML = '<span class="tag">Recommended for your computer: Windows</span>'; }
+  else if (isMac) { $('#mac').classList.add('rec'); d.innerHTML = '<span class="tag">Recommended for your computer: Mac</span>'; }
   else d.innerHTML = '<span class="tag">On a phone or tablet? Use StudyQB in your browser on a computer — it is designed for larger screens.</span>';
+  const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.add('hidden'), 4000); };
+  const api = async (path, method = 'GET', body) => {
+    const r = await fetch(BASE + path, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.error || 'Something went wrong'); e.status = r.status; throw e; }
+    return j;
+  };
+  const gate = () => { $('#gate').classList.remove('hidden'); $('#osCards').classList.add('hidden'); };
+  const fail = msg => { const el = $('#dlErr'); el.innerHTML = `<h2>Downloads are not ready</h2><p class="muted">${msg}</p>`; el.classList.remove('hidden'); };
+  if (!token) return gate();
+  api('/api/downloads').then(info => {
+    $('#osCards').classList.remove('hidden');
+    const have = new Set(info.files.map(f => f.name));
+    const mb = n => Math.round(n / 1048576) + ' MB';
+    $$('[data-file]').forEach(b => { const f = info.files.find(x => x.name === b.dataset.file); if (!f) { b.disabled = true; b.title = 'Not available yet'; } else b.textContent += ' · ' + mb(f.size); });
+    $('#ver').textContent = `Version ${info.version}${info.date ? ' · released ' + new Date(info.date + 'T00:00:00').toLocaleDateString() : ''}`;
+    $$('[data-file]').forEach(b => b.onclick = async () => {
+      if (!have.has(b.dataset.file)) return;
+      const old = b.textContent; b.disabled = true; b.textContent = 'Preparing download…';
+      try { const { url } = await api('/api/download-link', 'POST', { name: b.dataset.file }); location.href = url; toast('Your download is starting…'); }
+      catch (e) { if (e.status === 401) return gate(); toast(e.message); }
+      finally { setTimeout(() => { b.disabled = false; b.textContent = old; }, 2500); }
+    });
+  }).catch(e => { if (e.status === 401) { localStorage.removeItem('studyqb.token'); return gate(); } fail(e.message); });
+})();
 </script>
 </body>
 </html>

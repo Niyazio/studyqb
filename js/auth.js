@@ -6,6 +6,7 @@
   const BASE = (CFG.server || localStorage.getItem('studyqb.server') || (location.protocol.startsWith('http') ? location.origin : '')).replace(/\/+$/, '');
   const TK = 'studyqb.token', CACHE = 'studyqb.auth.cache', OFFLINE_DAYS = 7;
   let token = localStorage.getItem(TK) || '', conf = {};
+  const RENEW_DAYS = 5;
   window.STUDYQB_AUTH = { user: null, base: BASE };
 
   async function api(path, method = 'GET', body) {
@@ -19,6 +20,35 @@
   const fmt = d => d ? new Date(d + 'T00:00:00').toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' }) : '';
   const dur = d => !d ? 'Lifetime' : d % 30 === 0 ? (d === 30 ? '1 month' : d / 30 + ' months') : d + ' days';
 
+  window.STUDYQB_AUTH.api = (...a) => api(...a);
+  window.STUDYQB_AUTH.renew = () => planChooser(window.STUDYQB_AUTH.user, false);
+  const renewable = u => u && ['student', 'institute'].includes(u.role) && !(u.role === 'student' && u.instituteId);
+  const expiringSoon = u => u?.access?.ok && u.access.until && u.access.daysLeft < RENEW_DAYS;
+  /** Banner across the top of the app during the last days of a plan. */
+  function updateBanner(u) {
+    let b = document.getElementById('planBanner');
+    if (!expiringSoon(u)) { if (b) b.style.display = 'none'; return; }
+    if (!b) { b = document.createElement('div'); b.id = 'planBanner'; document.getElementById('main').prepend(b); }
+    b.style.cssText = 'display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px 16px;background:var(--warn-soft);color:var(--ink);border-bottom:1px solid var(--line);font-weight:600';
+    const d = u.access.daysLeft + 1, who = u.role === 'institute' ? "Your institute's plan" : u.instituteId ? "Your institute's access" : 'Your plan';
+    b.innerHTML = `⏳ ${who} expires on ${fmt(u.access.until)} — ${d} day${d === 1 ? '' : 's'} left.${renewable(u) ? ' <button class="btn sm primary" id="bnRenew">Renew now</button>' : ' Please contact your institute to renew.'}`;
+    const btn = document.getElementById('bnRenew'); if (btn) btn.onclick = () => planChooser(u, false);
+  }
+  /** Once a day, after sign-in, show a full notice when the plan ends within RENEW_DAYS. */
+  function expiryNotice(u) {
+    if (!expiringSoon(u)) return;
+    const key = 'studyqb.notice.' + u.id + '.' + new Date().toISOString().slice(0, 10);
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, '1');
+    const d = u.access.daysLeft + 1;
+    const el = screen(`<h2 style="margin:0 0 6px">⏳ Your plan is expiring soon</h2>
+      <p>${u.role === 'institute' ? "Your institute's plan" : u.instituteId ? "Your institute's access" : 'Your plan'}${u.plan ? ' (<b>' + e(u.plan) + '</b>)' : ''} ends on <b>${fmt(u.access.until)}</b> — <b>${d} day${d === 1 ? '' : 's'} left</b>.</p>
+      <p class="muted">${renewable(u) ? 'Renew now so your work is not interrupted. Your new period starts when the current one ends.' : 'Please ask your institute to renew so your access is not interrupted.'}</p>
+      <div class="btn-group" style="margin-top:12px">${renewable(u) ? '<button class="btn primary" id="xnRenew">Renew now</button>' : ''}<button class="btn" id="xnGo">Continue to StudyQB</button></div>`);
+    $('#xnGo', el).onclick = () => el.parentNode.removeChild(el);
+    $('#xnRenew', el) && ($('#xnRenew', el).onclick = () => planChooser(u, false));
+  }
+
   let started = false;
   function start(user) {
     window.STUDYQB_AUTH.user = user;
@@ -30,12 +60,13 @@
       $('#avatar').textContent = user.name.trim()[0].toUpperCase();
       $('#avatar').onclick = ev => { ev.stopPropagation(); accountMenu(); };
       if (user.mustChangePassword) setTimeout(() => changePassword(true), 400);
-      if (user.access?.until && user.access.daysLeft <= 7 && ['student', 'manager'].includes(user.role)) setTimeout(() => toast(`Your access ends on ${fmt(user.access.until)}. Open your account menu to renew.`), 1500);
+      updateBanner(user); if (!user.mustChangePassword) expiryNotice(user);
+      if (typeof renderShell === 'function') renderShell();
       if (!start.timer) start.timer = setInterval(recheck, 30 * 60e3);
     }
   }
   async function recheck() {
-    try { const { user } = await api('/api/me'); localStorage.setItem(CACHE, JSON.stringify({ user, checked: Date.now() })); window.STUDYQB_AUTH.user = user; if (!user.access.ok) lockScreen(user); else if (user.mustChangePassword && !document.getElementById('cpGo')) changePassword(true); }
+    try { const { user } = await api('/api/me'); localStorage.setItem(CACHE, JSON.stringify({ user, checked: Date.now() })); window.STUDYQB_AUTH.user = user; updateBanner(user); if (typeof renderShell === 'function') renderShell(); if (!user.access.ok) lockScreen(user); else if (user.mustChangePassword && !document.getElementById('cpGo')) changePassword(true); }
     catch (err) { if (err.status === 401) { token = ''; localStorage.removeItem(TK); loginScreen('Your session ended. Please sign in again.'); } }
   }
 
@@ -70,8 +101,8 @@
     bindSignup();
     setTimeout(() => $('#auEmail', el)?.focus(), 30);
   }
-  const signupHtml = () => conf.selfSignup ? '<p class="small" style="text-align:center;margin-top:16px">New student? <a id="auReg">Create an account</a></p>' : '<p class="small muted" style="text-align:center;margin-top:16px">Your instructor or institute gives you your sign-in details.</p>';
-  function bindSignup() { const a = document.getElementById('auReg'); if (a) a.onclick = registerScreen; }
+  const signupHtml = () => '<p class="small muted" style="text-align:center;margin-top:16px">Accounts are created for you by StudyQB or your institute.</p>';
+  function bindSignup() { }
   /** Update the visible sign-in screen after fresh settings arrive, without touching what the user has typed. */
   function updateLoginExtras() {
     const i = document.getElementById('auInst'), x = document.getElementById('auExtra');
@@ -83,18 +114,11 @@
     conf = c; localStorage.setItem('studyqb.conf', JSON.stringify(c));
     return c;
   }
-  function registerScreen() {
-    const el = screen(`<h2 style="margin:0 0 4px">Create your student account</h2><div class="muted small">${e(conf.institute || '')}</div>
-      <label>Full name</label><input id="rgName"><label>Email</label><input id="rgEmail" type="email"><label>Phone (optional)</label><input id="rgPhone"><label>Password (min 8 characters)</label><input id="rgPw" type="password">
-      <div class="err" id="rgErr" style="margin:10px 0;min-height:18px"></div><button class="btn primary" style="width:100%" id="rgGo">Create account</button><p class="small" style="text-align:center;margin-top:14px"><a id="rgBack">← Back to sign in</a></p>`);
-    $('#rgBack', el).onclick = () => loginScreen();
-    $('#rgGo', el).onclick = async () => { try { const r = await api('/api/register', 'POST', { name: $('#rgName', el).value, email: $('#rgEmail', el).value, phone: $('#rgPhone', el).value, password: $('#rgPw', el).value }); token = r.token; localStorage.setItem(TK, token); afterAuth(r.user); } catch (err) { $('#rgErr', el).textContent = err.message; } };
-  }
   /** Plan chooser: shown when access has ended (lock screen) or from the account menu when it ends within 7 days. */
   async function planChooser(user, locked) {
     let data = { plans: [], requests: [] };
     try { data = await api('/api/my/plans'); } catch { }
-    const a = user.access, isMgr = user.role === 'manager';
+    const a = user.access || {}, isMgr = user.role === 'institute';
     const why = a.reason === 'suspended' ? 'Your account has been suspended. Please contact the administrator.'
       : /^institute-/.test(a.reason || '') && !isMgr ? `Your institute${user.instituteName ? ' (' + e(user.instituteName) + ')' : ''} does not have an active plan. Please contact your institute.`
       : /expired/.test(a.reason || '') ? `${isMgr ? "Your institute's" : 'Your'} access ended on <b>${fmt(a.until)}</b>. Choose a plan to continue — your practice data is kept safe on this device.`
@@ -106,7 +130,7 @@
     const blocked = a.reason === 'suspended' || (/^institute-/.test(a.reason || '') && !isMgr);
     const html = `<h2 style="margin:0 0 6px">Hi ${e(user.name.split(' ')[0])}${locked ? ', access needed' : ', renew your plan'}</h2><p>${why}</p>
       ${pending ? `<div class="hint">⏳ Your request for <b>${e(pending.planName)}</b> was sent on ${fmt(pending.created.slice(0, 10))}. Access starts as soon as the administrator confirms your payment.</div>` : last?.status === 'rejected' ? `<div class="hint">Your last request was not approved${last.reason ? ': ' + e(last.reason) : ''}. You can choose again below.</div>` : ''}
-      ${plans.length ? `<h3 style="margin-top:18px">${pending ? 'Change your choice' : 'Choose a plan'}</h3><div class="plans">${plans.map(p => `<div class="pc" data-plan="${p.id}"><b>${e(p.name)}</b><div class="pr">${p.price ? sym + (+p.price).toLocaleString('en-IN') : 'Free'}</div><div class="small muted">${dur(p.days)} · ${p.companies ? p.companies + (p.companies === 1 ? ' company' : ' companies') : 'Unlimited companies'}${isMgr ? ` · ${p.seats || 'Unlimited'} student seats` : ''}</div>${p.desc ? `<div class="small" style="margin-top:6px">${e(p.desc)}</div>` : ''}</div>`).join('')}</div>
+      ${plans.length ? `<h3 style="margin-top:18px">${pending ? 'Change your choice' : 'Choose a plan'}</h3><div class="plans">${plans.map(p => `<div class="pc" data-plan="${p.id}"><b>${e(p.name)}</b><div class="pr">${p.price ? sym + (+p.price).toLocaleString('en-IN') : 'Free'}</div><div class="small muted">${dur(p.days)} · ${p.companies ? p.companies + (p.companies === 1 ? ' company' : ' companies') : 'Unlimited companies'}${isMgr ? ' (company credits for your students)' : ''}</div>${p.desc ? `<div class="small" style="margin-top:6px">${e(p.desc)}</div>` : ''}</div>`).join('')}</div>
         <div class="hint" style="white-space:pre-line"><b>How to pay</b>\n${e(data.paymentInfo || '')}${data.supportEmail || data.supportPhone ? '\nContact: ' + e([data.supportEmail, data.supportPhone].filter(Boolean).join(' · ')) : ''}</div>
         <label>Payment reference (UPI / transaction ID) — optional</label><input id="rqRef" placeholder="Add it after you pay, so the admin can match it"><label>Message (optional)</label><input id="rqNote">
         <div class="err" id="rqErr" style="margin:10px 0;min-height:18px"></div>` : blocked ? '' : '<p class="muted">No plans are available right now. Please contact the administrator.</p>'}
@@ -145,14 +169,15 @@
   /* ---------- In-app account menu ---------- */
   function accountMenu() {
     const u = window.STUDYQB_AUTH.user; if (!u) return go('users');
-    const a = u.access, canRenew = ['student', 'manager'].includes(u.role) && !(u.role === 'student' && u.instituteId) && a.until && a.daysLeft <= 7;
-    const acc = !['student', 'manager'].includes(u.role) ? 'Staff account' : a.until ? `Access until ${fmt(a.until)}` : 'Lifetime access';
+    const a = u.access, canRenew = renewable(u) && (!a.ok || (a.until && a.daysLeft < RENEW_DAYS));
+    const acc = !['student', 'institute'].includes(u.role) ? 'Staff account' : a.until ? `${u.planStart ? 'Started ' + fmt(u.planStart) + ' · ' : ''}Expires ${fmt(a.until)}` : 'Lifetime access';
     showMenu('companyMenu', $('#avatar'), `<div style="display:flex;gap:12px;align-items:center;margin-bottom:12px"><div class="avatar" style="margin:0">${e(u.name[0])}</div><div><b>${e(u.name)}</b><div class="small muted">${e(u.email)}</div></div></div>
-      ${u.instituteName ? `<div class="ti small">🏫 ${e(u.instituteName)}</div>` : ''}<div class="ti small"><b>${e(u.plan || (['student', 'manager'].includes(u.role) ? 'No plan' : ''))}</b> · ${acc}${u.companyLimit ? ` · ${companies().length} of ${u.companyLimit} companies used` : ''}</div>
-      <div style="margin-top:12px" class="btn-group">${canRenew ? '<button class="btn sm primary" id="amRenew">Renew plan</button>' : ''}<button class="btn sm" id="amPw">Change password</button>${['admin', 'instructor', 'manager'].includes(u.role) ? `<button class="btn sm ${canRenew ? '' : 'primary'}" id="amAdmin">${u.role === 'manager' ? 'Institute panel' : 'Admin panel'}</button>` : ''}<button class="btn sm" id="amOut">Sign out</button></div>`, 'right');
+      ${u.instituteName ? `<div class="ti small">🏫 ${e(u.instituteName)}${u.role === 'institute' ? ' · Institute account' : ''}</div>` : ''}<div class="ti small"><b>${e(u.plan || (['student', 'institute'].includes(u.role) ? 'No plan' : ''))}</b> · ${acc}${u.companyLimit && u.role === 'student' ? ` · ${companies().length} of ${u.companyLimit} companies used` : ''}</div>
+      <div style="margin-top:12px" class="btn-group">${canRenew ? '<button class="btn sm primary" id="amRenew">Renew plan</button>' : ''}<button class="btn sm" id="amPw">Change password</button>${u.role === 'institute' ? `<button class="btn sm ${canRenew ? '' : 'primary'}" id="amInst">Institute panel</button>` : ''}${['admin', 'instructor'].includes(u.role) ? '<button class="btn sm" id="amAdmin">Admin panel</button>' : ''}<button class="btn sm" id="amOut">Sign out</button></div>`, 'right');
     $('#amPw').onclick = () => changePassword(false); $('#amOut').onclick = signOut;
     $('#amRenew') && ($('#amRenew').onclick = () => planChooser(u, false));
     $('#amAdmin') && ($('#amAdmin').onclick = () => window.open(BASE + '/admin/', '_blank'));
+    $('#amInst') && ($('#amInst').onclick = () => { $$('.menu-pop').forEach(m => m.classList.add('hidden')); go('institute'); });
   }
   function changePassword(forced) {
     openModal(`${modalHead(forced ? 'Please set your own password' : 'Change password')}<div class="m-body">${forced ? '<p class="muted">You signed in with a temporary password. Choose a new one that only you know.</p>' : ''}

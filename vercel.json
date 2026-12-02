@@ -43,5 +43,11 @@
   ],
   "regions": [
     "bom1"
-  ]
+  ],
+  "functions": {
+    "api/handler.js": {
+      "maxDuration": 300,
+      "memory": 1024
+    }
+  }
 }

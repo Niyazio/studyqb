@@ -41,6 +41,7 @@ function renderRail() {
     item('create', 'i-plus', 'Create', false, 'create') +
     item('bookmarks', 'i-bookmark', 'Bookmarks', UI.panel === 'bookmarks') +
     item('dashboard', 'i-home', 'Dashboard', active === 'dashboard' && !UI.panel) +
+    (window.STUDYQB_AUTH?.user?.role === 'institute' ? item('institute', 'a-customers', 'Institute', currentView === 'institute') : '') +
     item('feed', 'i-feed', 'Feed', active === 'feed' && !UI.panel) +
     item('reports', 'i-chart', 'Reports', active === 'reports') +
     item('apps', 'i-apps', 'Apps', UI.panel === 'apps') +
@@ -118,5 +119,5 @@ document.addEventListener('click', e => {
   if (a === 'bmcur') return toggleBookmark();
   if (a === 'customise') return customiseForm();
   if (a.startsWith('app:')) { const k = a.slice(4); UI.panel = 'apps'; UI.open = { [k]: true }; saveUI(); const first = APPS.find(x => x.k === k).items[0][0]; return first.startsWith('report:') ? go('report', first.slice(7)) : go(first); }
-  if (a === 'dashboard' || a === 'feed' || a === 'reports') { if (window.innerWidth < 900) UI.panel = null; LISTF = { q: '', status: '', range: 'All dates' }; go(a); }
+  if (a === 'dashboard' || a === 'feed' || a === 'reports' || a === 'institute') { if (window.innerWidth < 900) UI.panel = null; LISTF = { q: '', status: '', range: 'All dates' }; go(a); }
 }, true);

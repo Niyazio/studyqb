@@ -114,7 +114,7 @@ function sampleData() {
     { id: 'c1', name: 'Greenleaf Café', company: 'Greenleaf Café Pty Ltd', email: 'hello@greenleaf.example', phone: '555 0101', address: '5 Market Lane', terms: 30 },
     { id: 'c2', name: 'Nova Fitness Studio', company: '', email: 'admin@nova.example', phone: '555 0102', address: '88 Park Rd', terms: 14 },
     { id: 'c3', name: 'Riverside Dental', company: '', email: 'office@riverside.example', phone: '555 0103', address: '2 River St', terms: 30 },
-    { id: 'c4', name: 'Amelia Chen', company: '', email: 'amelia@example.com', phone: '555 0104', address: '', terms: 7 },
+    { id: 'c4', name: 'Angel Martin', company: '', email: 'angel@example.com', phone: '555 0104', address: '', terms: 7 },
   ];
   S.suppliers = [
     { id: 's1', name: 'City Property Mgmt', email: 'rent@cityprop.example', phone: '555 0201', terms: 0 },
@@ -123,8 +123,8 @@ function sampleData() {
     { id: 's4', name: 'FuelStop', email: '', phone: '', terms: 0 },
   ];
   S.employees = [
-    { id: 'e1', name: 'Sam Patel', email: 'sam@example.com', rate: 32, hours: 38, taxRate: 18, superRate: 11 },
-    { id: 'e2', name: 'Jordan Lee', email: 'jordan@example.com', rate: 28, hours: 20, taxRate: 12, superRate: 11 },
+    { id: 'e1', name: 'John Carter', email: 'john@example.com', rate: 32, hours: 38, taxRate: 18, superRate: 11 },
+    { id: 'e2', name: 'Maria Lopez', email: 'maria@example.com', rate: 28, hours: 20, taxRate: 12, superRate: 11 },
   ];
   S.products = [
     { id: 'p1', type: 'Service', name: 'Garden maintenance (hour)', sku: 'SRV-01', desc: 'Lawn mowing, weeding and pruning', price: 65, incomeId: 'a4000', cost: 0, expenseId: '', tax: true },
@@ -172,7 +172,7 @@ function practiceFeed() {
   return [
     f(38, 'DEPOSIT - BRANCH 044', 3245), f(59, 'DD CITY PROPERTY MGMT RENT', -1650), f(29, 'DD CITY PROPERTY MGMT RENT', -1650),
     f(14, 'PAYROLL BATCH', -2979.84), f(16, 'MONTHLY ACCOUNT FEE', -12), f(9, 'FUELSTOP 2231 SPRINGFIELD', -95.7),
-    f(7, 'EFT AMELIA CHEN INV1004', 286), f(6, 'OFFICEWORLD STATIONERY', -48.5), f(4, 'INTEREST PAID', 3.15),
+    f(7, 'EFT ANGEL MARTIN INV1004', 286), f(6, 'OFFICEWORLD STATIONERY', -48.5), f(4, 'INTEREST PAID', 3.15),
     f(18, 'FUELSTOP 2231 SPRINGFIELD', -132, 'a2100'), f(8, 'CAFE LUNCH CLIENT MTG', -64.9, 'a2100'),
   ];
 }
