@@ -31,7 +31,13 @@ function companyMenuHtml() {
   return `<h4>Your practice companies</h4>${companies().map(c => `<div class="ti" style="display:flex;justify-content:space-between;align-items:center"><span>${c.id === COID ? '✔ ' : ''}${esc(c.name)}</span>${c.id !== COID ? `<button class="btn sm" data-act="openCo" data-id="${c.id}">Open</button>` : '<span class="muted small">current</span>'}</div>`).join('')}
     <div style="margin-top:12px" class="btn-group"><button class="btn sm primary" data-act="gear" data-arg="newco">＋ New company</button></div>`;
 }
+function companyLimitReached() {
+  const lim = window.STUDYQB_AUTH?.user?.companyLimit;
+  if (lim && companies().length >= lim) { toast(`Your plan allows ${lim} practice compan${lim === 1 ? 'y' : 'ies'}. Delete one or upgrade your plan.`); return true; }
+  return false;
+}
 function newCompanyForm() {
+  if (companyLimitReached()) return;
   openModal(`${modalHead('Create a practice company')}<div class="m-body"><div class="form-grid"><div style="grid-column:1/-1"><label>Company name</label><input id="ncName" value="My Practice Company"></div>
     <div style="grid-column:1/-1"><label>Start with</label><select id="ncType"><option value="blank">Blank company — standard chart of accounts, no transactions</option><option value="sample">Sample company with transactions (Sunrise Landscaping)</option></select></div></div></div>
     <div class="m-foot"><button class="btn" data-act="close">Cancel</button><button class="btn primary" id="ncGo">Create</button></div>`, 'narrow');
@@ -50,6 +56,7 @@ function gearAction(k) {
   $$('.menu-pop').forEach(m => m.classList.add('hidden'));
   if (k === 'backup') return download(`StudyQB backup - ${S.company.name} - ${today()}.json`, JSON.stringify({ studyqb: 2, data: S }, null, 1), 'application/json');
   if (k === 'restore') {
+    if (companyLimitReached()) return;
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json';
     inp.onchange = () => inp.files[0]?.text().then(txt => {
       try { const j = JSON.parse(txt), d = j.data || j; if (!d.accounts || !d.txns) throw 0;
@@ -127,7 +134,7 @@ gs.addEventListener('focus', () => { sp.innerHTML = gs.value.trim() ? searchResu
 gs.addEventListener('keydown', e => { if (e.key === 'Enter') sp.querySelector('.sr')?.click(); });
 
 /* ---------------- Boot ---------------- */
-(function boot() {
+function startApp() {
   let n = 0;
   const list = companies(), cur = localStorage.getItem(LS.cur);
   if (!list.length) n = createCompany(true);
@@ -135,4 +142,4 @@ gs.addEventListener('keydown', e => { if (e.key === 'Enter') sp.querySelector('.
   setTheme(document.documentElement.dataset.theme || 'light');
   renderShell(); go('dashboard');
   if (n) toast(`${n} scheduled recurring transaction(s) created`);
-})();
+}

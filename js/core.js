@@ -46,7 +46,9 @@ const SALES_ITEM_TYPES = ['invoice', 'estimate', 'salesreceipt', 'creditnote'];
 const PURCH_ITEM_TYPES = ['expense', 'cheque', 'bill', 'purchaseorder', 'itemreceipt', 'suppliercredit'];
 
 /* ---------- Companies (several practice companies per browser) ---------- */
-const LS = { list: 'studyqb.companies', cur: 'studyqb.current', co: id => 'studyqb.co.' + id };
+let LSP = 'studyqb.'; // per-user prefix when signed in, so students sharing a computer keep separate data
+const LS = { get list() { return LSP + 'companies'; }, get cur() { return LSP + 'current'; }, co: id => LSP + 'co.' + id };
+function setUserScope(userId) { LSP = userId ? 'studyqb.u_' + userId + '.' : 'studyqb.'; }
 let S, COID;
 const companies = () => { try { return JSON.parse(localStorage.getItem(LS.list)) || []; } catch { return []; } };
 const setCompanies = l => localStorage.setItem(LS.list, JSON.stringify(l));

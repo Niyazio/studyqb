@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyQB Admin</title>
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<script>document.documentElement.dataset.theme = localStorage.getItem('studyqb.theme') || 'light';</script>
+<link rel="stylesheet" href="../styles.css">
+<style>
+  .adm-nav{position:fixed;top:var(--toph);bottom:0;left:0;width:230px;background:var(--panel);border-right:1px solid var(--line);padding:16px 10px}
+  .adm-nav a{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;color:var(--ink);font-weight:600;text-decoration:none;margin-bottom:2px}
+  .adm-nav a:hover{background:var(--bg)} .adm-nav a.active{background:var(--brand);color:var(--on-brand)}
+  .adm-main{margin-left:230px;padding-top:var(--toph)}
+  .auth-wrap{min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--bg)}
+  .auth-card{width:min(440px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:32px;box-shadow:var(--shadow-lg)}
+  .auth-card img{height:38px;margin-bottom:16px}
+  .stat{flex:1 1 180px}
+  .plan-card{flex:1 1 240px;display:flex;flex-direction:column}
+  .plan-card .price{font-size:30px;font-weight:800;margin:6px 0}
+  .plan-card ul{padding-left:18px;margin:8px 0 14px;flex:1}
+  .cred{font-family:ui-monospace,Consolas,monospace;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:10px;white-space:pre-wrap;user-select:all}
+  @media(max-width:900px){.adm-nav{width:64px}.adm-nav a span{display:none}.adm-main{margin-left:64px}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div class="modal-bg hidden" id="modalBg"><div class="modal" id="modal"></div></div>
+<div class="toast hidden" id="toast"></div>
+<script src="../config.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

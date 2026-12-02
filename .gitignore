@@ -1,2 +1,4 @@
 assets/logo-options/
 .DS_Store
+server/data/
+node_modules/
