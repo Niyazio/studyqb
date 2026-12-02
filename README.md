@@ -31,15 +31,17 @@ The server must run on a host that keeps files between restarts (GitHub Pages ca
 ## 2. Admin panel (`/admin`)
 The first admin account can only be created with the designated admin email (set by the `ADMIN_EMAIL` environment variable on the server). No other account can be given the admin role.
 
-- **Users & access** — add students one by one or import a CSV; set role (student / instructor / institute manager), institute, batch, student plan, access-until date and company limit; suspend, extend, reset passwords, bulk actions, export.
-- **Institutes** — an institute buys an *institute plan* with a number of student seats. Its manager signs in to the **Institute panel** (same `/admin` address) to add and manage only their own students, up to the seat limit. Institute students get access while the institute's plan is active.
-- **Plan requests** — when access ends, a student (or institute manager) chooses a plan inside StudyQB and sends a request with their payment reference. Approve it after you receive the payment: the payment is recorded and access is given automatically.
-- **Plans & pricing** — separate *Student plans* and *Institute plans*: duration, practice companies per student, seats (institutes), price, on/off. The student price list is pre-loaded; institute plans are created by the admin.
+- **Users & access** — add students one by one or import a CSV; set role (student / instructor), batch, student plan, access-until date and company limit; suspend, extend, reset passwords, release certificates, bulk actions, export.
+- **Institutes** — an institute has one sign-in email and an *institute plan* with **company credits** (1 credit = 1 practice company for one student). It signs in to the normal app and gets an **Institute panel**: plan dates, credits used/remaining, add students, reset passwords, exam results, release completion certificates, and certificate settings (logo, signature, signatory name and role, course title). Institutes cannot delete current students; they send a **removal request** with a reason. After a renewal, previous students are listed to *Continue* (uses credits) or *Delete*; they keep access until the previous plan ends.
+- **Requests** — plan requests (choose a plan and send the payment reference; approve after payment) and student removal requests from institutes (approve with or without returning credits, or reject).
+- **Plans & pricing** — separate *Student plans* and *Institute plans*: duration, practice companies / company credits, price, on/off. The student price list is pre-loaded; institute plans are created by the admin.
 - **Payments** — record payments for students or institutes (UPI, cash, bank transfer…); choosing a plan gives or extends access.
-- **Settings** — organisation name, currency, support contact, payment instructions, and whether students may create their own account (off by default).
+- **Settings** — organisation name, currency, support contact and payment instructions. Accounts are only created by the admin or an institute (no self sign-up).
 - **Activity log** — who did what, when.
 
-Prices are never shown publicly: the sign-in page shows no prices, and plans appear only to a signed-in user whose access has ended or ends within 7 days. There is no free trial.
+Prices are never shown publicly: the sign-in page shows no prices, and plans appear only to a signed-in user whose access has ended or ends within 5 days. There is no free trial.
+
+**Exam & certificates** — students take a 20-question multiple-choice exam drawn from a question bank (`api/_questions.js`, never sent to browsers with answers); questions and options are shuffled on every attempt and marks are shown after submitting. Completion certificates (certificate.html, A4 landscape) are released by the institute or admin, carry the institute's name, logo and signatory, and never show marks.
 
 Students' practice data stays on their own device (browser or desktop app), separate for each user. Use ⚙ → Back up company to move it between devices.
 
