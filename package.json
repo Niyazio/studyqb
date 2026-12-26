@@ -7,7 +7,7 @@
     "start": "node server/server.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   },
   "dependencies": {
     "@vercel/blob": "^3.0.1"
