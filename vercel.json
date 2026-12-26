@@ -12,6 +12,11 @@
   ],
   "redirects": [
     {
+      "source": "/server/:path*",
+      "destination": "/",
+      "permanent": false
+    },
+    {
       "source": "/admin",
       "destination": "/admin/",
       "permanent": false
@@ -28,6 +33,10 @@
         {
           "key": "Referrer-Policy",
           "value": "same-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
         }
       ]
     },
