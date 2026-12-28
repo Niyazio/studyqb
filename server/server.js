@@ -171,9 +171,20 @@ function serveStatic(req, res, urlPath) {
     fs.createReadStream(file).pipe(res);
   });
 }
-const fails = new Map();
-const limited = key => { const f = fails.get(key); return f && f.n >= 10 && Date.now() - f.t < 15 * 60e3; };
-const failed = key => { const f = fails.get(key) || { n: 0, t: Date.now() }; if (Date.now() - f.t > 15 * 60e3) { f.n = 0; f.t = Date.now(); } f.n++; fails.set(key, f); };
+/* Failed sign-ins. On Vercel they are kept in the database, because each server instance has its own memory. */
+const FAIL_WINDOW = 15 * 60e3, memFails = {};
+const failStore = () => SERVERLESS ? (db.fails ||= {}) : memFails;
+const limited = (key, max = 10) => { const f = failStore()[key]; return !!f && f.n >= max && Date.now() - f.t < FAIL_WINDOW; };
+const failed = key => {
+  const S = failStore();
+  for (const [k, f] of Object.entries(S)) if (Date.now() - f.t > FAIL_WINDOW) delete S[k];
+  (S[key] ||= { n: 0, t: Date.now() }).n++;
+  if (SERVERLESS) saveDb();
+};
+/** The visitor's address. Vercel sets x-real-ip itself; on a plain server only the connection is trusted. */
+const ipOf = req => (SERVERLESS && String(req.headers['x-real-ip'] || '').trim()) || req.socket?.remoteAddress || '';
+/** What an account sees about itself: the admin's private notes are left out. */
+const ownUser = u => { const { notes, ...rest } = publicUser(u); return rest; };
 function authUser(req) {
   const m = /^Bearer (.+)$/.exec(req.headers.authorization || ''); if (!m) return null;
   const s = db.sessions[tokenHash(m[1])]; if (!s || s.exp < Date.now()) return null;
@@ -262,7 +273,7 @@ async function api(req, res, p) {
     db.users = db.users.filter(x => x.email !== u.email); db.users.push(u);
     if (body.institute) S.institute = String(body.institute).trim();
     audit(u, 'Setup', 'Admin account created'); saveDb();
-    return send(res, 200, { token: createSession(u), user: publicUser(u) });
+    { const token = createSession(u); saveDb(); return send(res, 200, { token, user: ownUser(u) }); }
   }
   if ((m = /^\/api\/certificate\/(SQB-\d{4}-[0-9A-F]{6})$/.exec(p)) && M === 'GET') {
     const c = db.certificates.find(x => x.code === m[1] && !x.revoked); need(c, 404, 'No certificate with this number');
@@ -271,22 +282,25 @@ async function api(req, res, p) {
   }
   if (p === '/api/register') need(false, 403, 'Accounts are created by StudyQB. Please contact your institute or StudyQB support.');
   if (p === '/api/login' && M === 'POST') {
-    const email = normEmail(body.email), key = (req.socket?.remoteAddress || '') + '|' + email;
-    need(!limited(key), 429, 'Too many attempts. Try again in 15 minutes.');
+    const email = normEmail(body.email), ip = ipOf(req), keys = [tokenHash(ip + '|' + email), tokenHash('account|' + email), tokenHash('ip|' + ip)];
+    need(!limited(keys[0]) && !limited(keys[1], 50) && !limited(keys[2], 100), 429, 'Too many attempts. Try again in 15 minutes.');
     const u = db.users.find(x => x.email === email);
-    if (!u || !checkPassword(u, body.password || '')) { failed(key); need(false, 401, 'Wrong email or password'); }
-    fails.delete(key); u.lastLogin = now(); audit(u, 'Signed in', u.email); saveDb();
-    return send(res, 200, { token: createSession(u), user: publicUser(u) });
+    if (!u || !checkPassword(u, body.password || '')) { keys.forEach(failed); need(false, 401, 'Wrong email or password'); }
+    delete failStore()[keys[0]]; u.lastLogin = now(); audit(u, 'Signed in', u.email); saveDb();
+    { const token = createSession(u); saveDb(); return send(res, 200, { token, user: ownUser(u) }); }
   }
 
   /* signed in (any status) */
   need(me, 401, 'Please sign in');
   if (p === '/api/logout' && M === 'POST') { delete db.sessions[tokenHash(/^Bearer (.+)$/.exec(req.headers.authorization)[1])]; saveDb(); return send(res, 200, { ok: true }); }
-  if (p === '/api/me' && M === 'GET') return send(res, 200, { user: publicUser(me) });
+  if (p === '/api/me' && M === 'GET') return send(res, 200, { user: ownUser(me) });
   if (p === '/api/me/password' && M === 'POST') {
     need(checkPassword(me, body.current || ''), 400, 'Current password is wrong');
     need(String(body.password || '').length >= 8, 400, 'New password must be at least 8 characters');
-    Object.assign(me, hashPassword(body.password), { mustChangePassword: false }); audit(me, 'Changed password', ''); saveDb();
+    Object.assign(me, hashPassword(body.password), { mustChangePassword: false });
+    const keep = tokenHash(/^Bearer (.+)$/.exec(req.headers.authorization)[1]), mine = db.sessions[keep];
+    killSessions(me.id); db.sessions[keep] = mine; // sign out every other device
+    audit(me, 'Changed password', ''); saveDb();
     return send(res, 200, { ok: true });
   }
   /* Plans are private: only shown to a signed-in user who needs to choose/renew (no plan, expired, or within RENEW_DAYS of expiry). */
